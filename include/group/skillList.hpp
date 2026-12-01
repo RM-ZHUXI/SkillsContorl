@@ -2,7 +2,7 @@
  * @file        skillList.hpp
  * @brief       技能链管理器
  * @author      o_O a17398481273@163.com
- * @date        2026-11-26
+ * @date        2026-12-01
  */
 
 #ifndef GROUP_SKILLLIST_HPP
@@ -12,6 +12,8 @@
 #include "tools_api.hpp"
 #include "tools/state.hpp"
 #include "memory.hpp"
+
+namespace sc::group { class SkillGroup; }
 
 namespace sc::group
 {
@@ -38,15 +40,16 @@ struct SkillListInfo
     std::string threadName;                                 ///< 线程池所对应的名称/如果后面reset了name但是threadName不变
     tools::ThreadItem *thread = nullptr;                    ///< 指向线程
 
-    memory *mem = nullptr;                                  ///< 公共内存池
+    Memory *mem = nullptr;                                  ///< 公共内存池
 };
 
 class TOOLS_API SkillList
 {
 private:
 SkillListInfo info_;              ///< skill信息
+SkillGroup* group_;               ///< 所属group
 
-int         time  = 0;             ///< 时间管理器
+int         time  = 0;            ///< 时间
 std::string error;                ///< 上一次错误情况
 std::mutex  mtx_error;            ///< 错误情况互斥锁     
 private:
@@ -94,10 +97,11 @@ public:
  * @param mem  memory公共内存
  * @note  skillList加入线程池统一名称为"list.xxx"
  */
-SkillList(const std::string &name,memory *mem)
+SkillList(const std::string &name,Memory *mem,SkillGroup* group)
 {
     info_.name = name;
     info_.mem = mem;
+    this->group_ = group;
 
     std::string thname = "list." + name;
     info_.threadName = thname;
@@ -169,13 +173,14 @@ bool clear()
 {
     if(this->info_.thread->isRun())
     {
-        return;
+        return false;
     }
     for(auto &e:info_.skills)
     {
-        e->used = false;
+        e->used[this->group_] = false;
     }
     this->info_.skills.clear();
+    return true;
 }
 
 /**
@@ -184,6 +189,24 @@ bool clear()
 SkillListInfo& getInfo()
 {
     return info_;
+}
+
+/**
+ * @brief 返回技能链信息const
+ */
+const SkillListInfo& getInfo() const
+{
+    return info_;
+}
+
+/**
+ * @brief 上一次启动/运行/收尾失败的原因（空 = 最近一次没有错误）
+ * @note  init 抛异常时会记录在这里，方便控制台/网页看到“为什么这条链没跑”
+ */
+std::string getError()
+{
+    std::lock_guard<std::mutex> lk(mtx_error);
+    return error;
 }
 
 /**

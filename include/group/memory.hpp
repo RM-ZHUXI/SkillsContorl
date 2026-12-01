@@ -2,7 +2,7 @@
  * @file        memory.hpp
  * @brief       公共内存管理器
  * @author      o_O a17398481273@163.com
- * @date        2026-11-21
+ * @date        2026-12-01
  */
 
 #ifndef GROUP_MEMORY_HPP
@@ -14,6 +14,8 @@
 #include <map>
 #include <any>
 #include <stdexcept>
+#include <mutex>
+#include <vector>
 
 namespace sc::group
 {
@@ -22,6 +24,7 @@ class TOOLS_API memory
 {
 private:
 std::map<std::string,std::any> content_; ///< 核心储存体
+mutable std::mutex mutex_;                ///< 内容互斥锁
 
 public:
 /**
@@ -48,12 +51,38 @@ bool set(std::string name);
 bool set(std::string name,std::any content);
 
 /**
+ * @brief 添加或覆盖键值
+ * @param name 键名
+ * @param content 键值
+ */
+template<typename T>
+void insertOrAssign(const std::string& name, const T& content)
+{
+    set(name, std::any(content));
+}
+
+/**
  * @brief  删除键值
  * @param  name    插入键值名称
  * @return false   插入失败，有键值存在/其他问题
  * @return true    正常插入
  */
 bool erase(std::string name);
+
+/**
+ * @brief 获取全部键名
+ */
+std::vector<std::string> keys() const;
+
+/**
+ * @brief 获取键值类型名称
+ */
+std::string typeName(const std::string& name) const;
+
+/**
+ * @brief 获取键值大小，单位为字节
+ */
+std::size_t sizeOf(const std::string& name) const;
 
 /**
  * @brief  获取键值
@@ -65,6 +94,7 @@ bool erase(std::string name);
 template<typename T>
 bool get(std::string name,T& content)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     auto it = content_.find(name);
     if (it == content_.end())
         return false;
@@ -87,6 +117,7 @@ bool get(std::string name,T& content)
 template<typename T>
 T operator [](const std::string name)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     auto it = content_.find(name);
     if (it == content_.end())
         throw std::out_of_range("[group::memory] 键值不存在: " + name);
@@ -96,6 +127,8 @@ T operator [](const std::string name)
 
 
 };// namespace memeory
+
+using Memory = memory;
 
 } // namespace sc::group
 

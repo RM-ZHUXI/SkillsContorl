@@ -41,7 +41,7 @@ namespace
      * @brief skillcontorl 注入进来的内存管理器
      * @note  只有在 init() 成功执行后才有值，run()/end() 里必须先判空
      */
-    sc::tools::Memory *mem = nullptr;
+    sc::group::Memory *mem = nullptr;
 
     /**
      * @brief 相机对象
@@ -56,7 +56,7 @@ namespace
  * @brief 程序初始化：定位配置 + 打开相机 + 开始采集
  * @note  签名必须和 include/main.hpp 的声明、以及宿主查找的 "init" 导出名完全一致
  */
-SKILL_API void init(sc::tools::Memory *memory)
+SKILL_API void init(sc::group::Memory *memory)
 {
     if (memory == nullptr)
     {
@@ -65,7 +65,7 @@ SKILL_API void init(sc::tools::Memory *memory)
     }
 
     mem = memory;
-
+    mem->insertOrAssign("image", cv::Mat());
     cap = std::make_unique<hardware::camera>(memory);
 
     if (!cap->start())
@@ -73,6 +73,8 @@ SKILL_API void init(sc::tools::Memory *memory)
         throw std::runtime_error(
             "[haikang_camera] 相机启动失败：请检查相机是否插好/是否被别的程序占用，");
     }
+
+    
 }
 
 /**

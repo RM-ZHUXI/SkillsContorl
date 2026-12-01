@@ -20,7 +20,7 @@
 #ifndef SKILL_HAIKANG_CAMERA_MAIN_HPP
 #define SKILL_HAIKANG_CAMERA_MAIN_HPP
 
-#include "skillscontrol.hpp"     // SKILL_API(extern "C" + dllexport/visibility) + sc::tools::Memory
+#include "skillscontrol.hpp"     // SKILL_API(extern "C" + dllexport/visibility) + sc::group::Memory
 
 // 注意：SKILL_API 自带 extern "C"，所以下面不要再套一层 extern "C" { }
 // （套了也能编过，但重复声明容易让人误以为导出是由外层块决定的）
@@ -30,7 +30,7 @@
  * @param memory 宿主注入的公共内存
  * @note  相机打不开时本函数抛异常，宿主会把整条技能链标记为启动失败
  */
-SKILL_API void init(sc::tools::Memory *memory);
+SKILL_API void init(sc::group::Memory *memory);
 
 /**
  * @brief 每轮调用一次：取一帧写进公共内存的 "image" 键

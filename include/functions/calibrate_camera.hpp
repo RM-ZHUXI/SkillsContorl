@@ -1,8 +1,8 @@
 /**
- * @file        assign.hpp
- * @brief       负责交互skill链管理器
+ * @file        calibrate_camera.hpp
+ * @brief       摄像头标定功能
  * @author      o_O a17398481273@163.com
- * @date        2026-10-14
+ * @date        2026-12-01
  * @version     1.0.0
  * @par         小功能点 -- 摄像头标定
  */

@@ -136,6 +136,7 @@ namespace
 
 Http::Http(const std::string& config)
     : port_(8080)
+    , host_("0.0.0.0")
     , backlog_(128)
     , listenFd_(-1)
     , running_(false)
@@ -150,6 +151,7 @@ Http::Http(const std::string& config)
 #endif
 
     auto yaml = tools::load(config);
+    if (yaml["http_host"])    host_    = yaml["http_host"].as<std::string>();
     if (yaml["http_port"])    port_    = yaml["http_port"].as<int>();
     if (yaml["http_backlog"]) backlog_ = yaml["http_backlog"].as<int>();
     if (yaml["http_webroot"]) webRoot_ = yaml["http_webroot"].as<std::string>();
@@ -160,8 +162,11 @@ Http::Http(const std::string& config)
         webRoot_.pop_back();
     }
 
-    tools::logger()->info("[Http] config loaded, port={}, backlog={}, webroot={}",
-                          port_, backlog_, webRoot_);
+    // 监听地址 / 端口都在这里确定：
+    //   http_host : "0.0.0.0"（默认，所有网卡，局域网可访问）/ "127.0.0.1"（仅本机）
+    //   http_port : 监听端口，默认 8080
+    tools::logger()->info("[Http] config loaded, host={}, port={}, backlog={}, webroot={}",
+                          host_, port_, backlog_, webRoot_);
 }
 
 Http::~Http()
@@ -197,7 +202,7 @@ void Http::registerHandler(const std::string& path, HttpHandler handler)
 {
     std::lock_guard<std::mutex> lock(handlersMutex_);
     handlers_[path] = std::move(handler);
-    tools::logger()->info("[Http] register handler: {}", path);
+    // tools::logger()->info("[Http] register handler: {}", path);
 }
 
 HttpHandler* Http::findHandler(const std::string& path)
@@ -240,15 +245,33 @@ bool Http::start()
                  reinterpret_cast<const char*>(&opt), sizeof(opt));
 
     // ---- bind ----
+    // 监听地址来自 config 的 http_host（默认 0.0.0.0 = 所有网卡；127.0.0.1 = 仅本机）
+    // 监听端口来自 config 的 http_port（默认 8080）
     sockaddr_in addr{};
-    addr.sin_family      = AF_INET;
-    addr.sin_addr.s_addr = htonl(INADDR_ANY);
-    addr.sin_port        = htons(port_);
+    addr.sin_family = AF_INET;
+    addr.sin_port   = htons(port_);
+
+    if (host_.empty() || host_ == "0.0.0.0")
+    {
+        addr.sin_addr.s_addr = htonl(INADDR_ANY);
+    }
+    else
+    {
+        addr.sin_addr.s_addr = ::inet_addr(host_.c_str());
+        if (addr.sin_addr.s_addr == INADDR_NONE)
+        {
+            tools::logger()->error("[Http] 无效的监听地址 http_host: {}", host_);
+            CLOSE_SOCKET(listenFd_);
+            listenFd_ = -1;
+            running_ = false;
+            return false;
+        }
+    }
 
     if (::bind(listenFd_, reinterpret_cast<sockaddr*>(&addr),
                sizeof(addr)) < 0)
     {
-        tools::logger()->error("[Http] bind() failed on port {}", port_);
+        tools::logger()->error("[Http] bind() failed on {}:{}", host_, port_);
         CLOSE_SOCKET(listenFd_);
         listenFd_ = -1;
         running_ = false;
@@ -265,7 +288,13 @@ bool Http::start()
         return false;
     }
 
-    tools::logger()->info("[Http] listening on port {}", port_);
+    tools::logger()->info("[Http] listening on {}:{}", host_, port_);
+
+    // 给一个能直接点开/复制的地址：0.0.0.0 只是“所有网卡”，浏览器要用 127.0.0.1
+    {
+        const std::string shown = (host_.empty() || host_ == "0.0.0.0") ? "127.0.0.1" : host_;
+        tools::logger()->info("[Http] 控制台地址: http://{}:{}/", shown, port_);
+    }
 
     // ---- 开接收线程，主线程立即返回 ----
     acceptThread_ = std::thread(&Http::acceptLoop, this);

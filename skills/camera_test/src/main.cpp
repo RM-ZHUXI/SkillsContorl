@@ -33,7 +33,7 @@ namespace
      * @brief skillcontorl 注入进来的内存管理器
      * @note  只有在 init() 成功执行后才有值，run()/end() 里必须先判空
      */
-    sc::tools::Memory *mem = nullptr;
+    sc::group::Memory *mem = nullptr;
 
     /// 显示器（按需在 run() 里创建；★ 一旦创建就活到 DLL 卸载，见 end() 的说明）
     std::unique_ptr<viewer::Displayer> disp;
@@ -138,7 +138,7 @@ namespace
  * @note  init 失败 = 链失败，而 GUI 不可靠（可能没 DISPLAY、可能窗口残留），
  *        所以 init 里绝不做 GUI 相关的事。
  */
-SKILL_API void init(sc::tools::Memory *memory)
+SKILL_API void init(sc::group::Memory *memory)
 {
     if (memory == nullptr)
     {

@@ -38,6 +38,12 @@ done
 
 JOBS="$( (nproc 2>/dev/null) || echo 4 )"
 
+if [[ "${MSYSTEM:-}" == MINGW* || "${OS:-}" == "Windows_NT" ]]; then
+    LIB_EXT="dll"
+else
+    LIB_EXT="so"
+fi
+
 echo "== 技能目录 : ${HERE}"
 echo "== 技能     : ${TARGETS[*]}"
 echo "== 并行度   : ${JOBS}"
@@ -103,13 +109,13 @@ for s in "${TARGETS[@]}"; do
     cmake -S "${SRC}" -B "${SRC}/build" -DCMAKE_BUILD_TYPE=Release ${EXTRA[@]+"${EXTRA[@]}"}
     cmake --build "${SRC}/build" -j"${JOBS}"
     echo "-- 产物:"
-    ls -lh "${SRC}/build/bin/"*.so 2>/dev/null || echo "   （没找到 .so，看上面的报错）"
+    ls -lh "${SRC}/build/bin/"*.${LIB_EXT} 2>/dev/null || echo "   （没找到 .${LIB_EXT}，看上面的报错）"
 done
 
 echo
 echo "======== 汇总 ========"
 for s in "${TARGETS[@]}"; do
-    f=$(ls "${HERE}/${s}/build/bin/"*.so 2>/dev/null | head -n1 || true)
+    f=$(ls "${HERE}/${s}/build/bin/"*.${LIB_EXT} 2>/dev/null | head -n1 || true)
     if [ -n "$f" ]; then
         printf "  OK   %-18s %s\n" "$s" "$f"
     else

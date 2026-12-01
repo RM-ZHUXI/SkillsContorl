@@ -1,7 +1,4 @@
-set(SOURCES
-    http.cpp
-    http_server.cpp
-)
+set(SOURCES http.cpp group_http_server.cpp)
 
 
 add_library(net SHARED ${SOURCES})
@@ -13,7 +10,7 @@ target_include_directories(net
 
 target_link_libraries(net
     PUBLIC
-        functions  
+        functions
         fmt::fmt
         spdlog::spdlog
         nlohmann_json::nlohmann_json

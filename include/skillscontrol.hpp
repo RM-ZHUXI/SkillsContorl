@@ -28,7 +28,6 @@
     #define SKILL_API extern "C" __attribute__((visibility("default")))
 #endif
 
-#include "tools/tools.hpp"
-#include "net/net.hpp"
+#include "group/memory.hpp"
 
 #endif // SKILLSCONTROL_HPP

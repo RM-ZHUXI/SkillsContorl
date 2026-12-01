@@ -237,7 +237,7 @@ std::string CalibrateHeadEye::start()
             continue;
         }
 
-        const cv::Mat t_gimbal2world = (cv::Mat_<double>(3, 1) << 0, 0, 0);
+        const cv::Mat t_gimbal2world = cv::Mat::zeros(3, 1, CV_64F);
         cv::Mat rvec, tvec;
         cv::solvePnP(
             centers_3d, centers_2d, camera_matrix, distort_coeffs, rvec, tvec,

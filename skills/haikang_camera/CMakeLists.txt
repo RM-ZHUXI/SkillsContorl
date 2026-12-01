@@ -53,19 +53,52 @@ endif()
 # ============================================================
 # 海康 MVS SDK
 # ============================================================
-set(MVS_ROOT "/opt/MVS")
-set(MVS_INCLUDE_DIR "${MVS_ROOT}/include")
-set(MVS_LIB_DIR "${MVS_ROOT}/lib/64")
+set(MVS_ROOT "" CACHE PATH "海康 MVS SDK 根目录")
+set(MVS_INCLUDE_DIR "" CACHE PATH "海康 MVS SDK 头文件目录")
+set(MVS_IMPORT_LIB "" CACHE FILEPATH "海康 MVS SDK 导入库路径")
 
-# ★ 关键修复：MVS_IMPORT_LIB 之前从未被定义，导致 link 时展开为空，海康 SDK 根本没链上，
-#   编译能过（Linux 共享库默认允许未定义符号），但运行时加载 .so 时才报
-#   "undefined symbol: MV_CC_EnumDevices"。
-set(MVS_IMPORT_LIB "${MVS_LIB_DIR}/libMvCameraControl.so")
+if(NOT MVS_ROOT)
+    if(WIN32)
+        set(MVS_ROOT "E:/APP/MVS/")
+    else()
+        set(MVS_ROOT "/opt/MVS")
+    endif()
+endif()
 
-link_directories(${MVS_LIB_DIR})
+if(NOT MVS_INCLUDE_DIR)
+    if(WIN32)
+        set(MVS_INCLUDE_DIR "${MVS_ROOT}/Development/Includes")
+    else()
+        set(MVS_INCLUDE_DIR "${MVS_ROOT}/include")
+    endif()
+endif()
+
+if(NOT MVS_IMPORT_LIB)
+    if(WIN32)
+        file(GLOB MVS_IMPORT_CANDIDATES
+            "${MVS_ROOT}/Development/Win64/*/MvCameraControl.lib"
+            "${MVS_ROOT}/Development/Win64/*/libMvCameraControl.dll.a"
+            "${MVS_ROOT}/Development/Libraries/win64/MvCameraControl.lib"
+            "${MVS_ROOT}/Development/Libraries/win64/libMvCameraControl.dll.a"
+            "${MVS_ROOT}/lib/64/MvCameraControl.lib")
+    else()
+        set(MVS_IMPORT_CANDIDATES "${MVS_ROOT}/lib/64/libMvCameraControl.so")
+    endif()
+    list(LENGTH MVS_IMPORT_CANDIDATES MVS_IMPORT_COUNT)
+    if(MVS_IMPORT_COUNT GREATER 0)
+        list(GET MVS_IMPORT_CANDIDATES 0 MVS_IMPORT_LIB)
+    endif()
+endif()
+
+if(MVS_IMPORT_LIB AND EXISTS "${MVS_IMPORT_LIB}")
+    get_filename_component(MVS_LIB_DIR "${MVS_IMPORT_LIB}" DIRECTORY)
+    link_directories("${MVS_LIB_DIR}")
+else()
+    message(WARNING "haikang_camera: 找不到 MVS 导入库，请使用 -DMVS_ROOT=... 或 -DMVS_IMPORT_LIB=...")
+endif()
 
 # 提前校验一下 SDK 真的在那，避免编完才发现是运行时问题
-if(NOT EXISTS "${MVS_IMPORT_LIB}")
+if(NOT MVS_IMPORT_LIB OR NOT EXISTS "${MVS_IMPORT_LIB}")
     message(WARNING "haikang_camera: 找不到 MVS 库: ${MVS_IMPORT_LIB}（请确认 MVS SDK 已安装到 ${MVS_ROOT}）")
 endif()
 message(STATUS "haikang_camera: MVS_INCLUDE_DIR = ${MVS_INCLUDE_DIR}")
@@ -85,6 +118,7 @@ message(STATUS "haikang_camera: MVS_LIB_DIR     = ${MVS_LIB_DIR}")
 #       而且这里没有兜底，所以在源码树里根本 configure/link 不过去。
 #       想要人为指定时用 -DSKILLCONTROL_TOOLS_LIB=<路径>。
 set(SKILLCONTROL_TOOLS_LIB "" CACHE FILEPATH "手动指定 libtools 动态库路径（留空则自动探测）")
+set(SKILLCONTROL_GROUP_LIB "" CACHE FILEPATH "手动指定 libgroup 动态库路径（留空则自动探测）")
 
 # ★ 按平台决定文件名，避免 Windows 下误选到 Linux 的 .so（反之亦然）
 if(WIN32)
@@ -117,6 +151,23 @@ if(NOT TOOLS_LIB)
         "${_tools_candidates}")
 endif()
 message(STATUS "haikang_camera: libtools = ${TOOLS_LIB}")
+if(NOT SKILLCONTROL_GROUP_LIB)
+    if(WIN32)
+        set(_group_name "libgroup.dll")
+    else()
+        set(_group_name "libgroup.so")
+    endif()
+    foreach(_cand "${SKILLCONTROL_ROOT}/build/bin/${_group_name}" "${SKILLCONTROL_ROOT}/build/lib/${_group_name}" "${SKILLCONTROL_ROOT}/${_group_name}")
+        if(EXISTS "${_cand}")
+            set(SKILLCONTROL_GROUP_LIB "${_cand}")
+            break()
+        endif()
+    endforeach()
+endif()
+if(NOT SKILLCONTROL_GROUP_LIB)
+    message(FATAL_ERROR "找不到 libgroup，请先构建主工程")
+endif()
+message(STATUS "haikang_camera: libgroup = ${SKILLCONTROL_GROUP_LIB}")
 
 # ============================================================
 # 目标
@@ -147,6 +198,7 @@ endif()
 target_link_libraries(HAIKANG_CAMERA
     PUBLIC
         ${TOOLS_LIB}
+        ${SKILLCONTROL_GROUP_LIB}
         ${MVS_IMPORT_LIB}     # ★ 现在有值了，海康 SDK 会真正链上
         ${OpenCV_LIBS}
         fmt::fmt

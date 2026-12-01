@@ -63,6 +63,7 @@ endif()
 #       （MinGW 生成 SHARED 库时产物落在 build/bin，build/lib 里只有 .dll.a 导入库），
 #       所以源码树里 configure/link 不过去。想要人为指定时用 -DSKILLCONTROL_TOOLS_LIB=<路径>。
 set(SKILLCONTROL_TOOLS_LIB "" CACHE FILEPATH "手动指定 libtools 动态库路径（留空则自动探测）")
+set(SKILLCONTROL_GROUP_LIB "" CACHE FILEPATH "手动指定 libgroup 动态库路径（留空则自动探测）")
 
 set(_tools_candidates
     "${SKILLCONTROL_TOOLS_LIB}"
@@ -88,6 +89,23 @@ if(NOT TOOLS_LIB)
         "${_tools_candidates}")
 endif()
 message(STATUS "camera_test: libtools = ${TOOLS_LIB}")
+if(NOT SKILLCONTROL_GROUP_LIB)
+    if(WIN32)
+        set(_group_name "libgroup.dll")
+    else()
+        set(_group_name "libgroup.so")
+    endif()
+    foreach(_cand "${SKILLCONTROL_ROOT}/build/bin/${_group_name}" "${SKILLCONTROL_ROOT}/build/lib/${_group_name}" "${SKILLCONTROL_ROOT}/${_group_name}")
+        if(EXISTS "${_cand}")
+            set(SKILLCONTROL_GROUP_LIB "${_cand}")
+            break()
+        endif()
+    endforeach()
+endif()
+if(NOT SKILLCONTROL_GROUP_LIB)
+    message(FATAL_ERROR "找不到 libgroup，请先构建主工程")
+endif()
+message(STATUS "camera_test: libgroup = ${SKILLCONTROL_GROUP_LIB}")
 
 # ============================================================
 # 目标
@@ -109,6 +127,7 @@ target_include_directories(CAMERA_TEST
 target_link_libraries(CAMERA_TEST
     PUBLIC
         ${TOOLS_LIB}
+        ${SKILLCONTROL_GROUP_LIB}
         ${OpenCV_LIBS}
         fmt::fmt
         spdlog::spdlog

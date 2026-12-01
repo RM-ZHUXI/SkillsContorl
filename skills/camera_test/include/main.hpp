@@ -9,7 +9,7 @@
 #ifndef CAMERA_TEST_MAIN_HPP
 #define CAMERA_TEST_MAIN_HPP
 
-#include "tools/memory.hpp"
+#include "group/memory.hpp"
 
 // ---- 技能导出宏 ----
 #if defined(_WIN32)
@@ -22,7 +22,7 @@
  * @brief 技能初始化（只读配置，不创建 GUI）
  * @param memory 由 skillcontorl 注入的公共内存管理器
  */
-SKILL_API void init(sc::tools::Memory *memory);
+SKILL_API void init(sc::group::Memory *memory);
 
 /**
  * @brief 每轮调用：按需启动显示 + 投递一帧

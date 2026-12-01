@@ -171,9 +171,16 @@ public:
 
     /**
      * @brief       当前监听端口
-     * @return      uint16_t 端口号（构造时从 config 的 http_port 读取）
+     * @return      uint16_t 端口号（构造时从 config 的 http_port 读取，默认 8080）
      */
     uint16_t port() const { return port_; }
+
+    /**
+     * @brief       当前监听地址
+     * @return      地址字符串；"0.0.0.0" 表示所有网卡， "127.0.0.1" 表示仅本机
+     * @note        构造时从 config 的 http_host 读取，默认 "0.0.0.0"
+     */
+    const std::string& host() const { return host_; }
 
 private:
     /**
@@ -211,7 +218,8 @@ private:
      */
     bool serveStatic(const std::string& urlPath, HttpHand& hand);
 private:
-    uint16_t          port_;          ///< 监听端口
+    uint16_t          port_;          ///< 监听端口（config: http_port）
+    std::string       host_;          ///< 监听地址（config: http_host；0.0.0.0=所有网卡）
     int               backlog_;       ///< listen 队列长度
     int               listenFd_;      ///< 监听 socket
     std::atomic<bool> running_;       ///< 运行标志

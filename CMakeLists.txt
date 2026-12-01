@@ -31,8 +31,8 @@ endif()
 # 添加子目录
 add_subdirectory(group)
 add_subdirectory(tools)
-#add_subdirectory(net)
-#add_subdirectory(functions)
+add_subdirectory(functions)
+add_subdirectory(net)
 
 # 创建主程序
 add_executable(skillcontorl projects/main.cpp)
@@ -47,9 +47,10 @@ target_include_directories(skillcontorl
 # 链接库
 target_link_libraries(skillcontorl
     PRIVATE
-        tools  
-        #functions              
-        #net
+        tools
+        group
+        functions
+        net
         ${OpenCV_LIBS}      
 )
 

@@ -16,7 +16,7 @@
 
 #include <opencv2/opencv.hpp>
 
-#include "tools/memory.hpp"
+#include "group/memory.hpp"
 
 namespace viewer
 {
@@ -38,7 +38,7 @@ public:
      * @param mem 公共内存管理器（由 skillcontorl 注入）
      * @param cfg 配置
      */
-    Displayer(sc::tools::Memory *mem, const Config &cfg);
+    Displayer(sc::group::Memory *mem, const Config &cfg);
 
     /**
      * @brief 析构：真正收尾（join 窗口线程 + 窗口随进程回收）
@@ -83,7 +83,7 @@ private:
     void    windowLoop();                      ///< GUI 线程主循环
 
 private:
-    sc::tools::Memory *mem_ = nullptr;         ///< 公共内存（未使用，保留给后续扩展）
+    sc::group::Memory *mem_ = nullptr;         ///< 公共内存（未使用，保留给后续扩展）
     Config             cfg_;                   ///< 配置副本
 
     mutable std::mutex frameMtx_;              ///< 保护 latest_

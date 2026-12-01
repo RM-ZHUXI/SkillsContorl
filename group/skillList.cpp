@@ -49,7 +49,7 @@ bool SkillList::set(const std::vector<std::string> &list)
                 return false;
             }
             
-            if((*item).second.used)
+            if((*item).second.used[this->group_])
             {
                 return false;
             }
@@ -58,7 +58,7 @@ bool SkillList::set(const std::vector<std::string> &list)
 
     for(auto e:this->info_.skills)
     {
-        e->used = false;
+        e->used[this->group_] = false;
     }  
     this->info_.skills.clear();
 
@@ -69,7 +69,7 @@ bool SkillList::set(const std::vector<std::string> &list)
     {
         auto it = tools::SC_ALL_SKILL_INFO.find(e);
         auto &temp = it->second;
-        temp.used = true;
+        temp.used[this->group_] = true;
         this->info_.skills.push_back(&(it->second));
     }    
     return true;
@@ -77,6 +77,8 @@ bool SkillList::set(const std::vector<std::string> &list)
 
 void SkillList::func(tools::ThreadInfo* input)
 {
+    THREAD_SET_ERROR("");   // 每次启动先清空上一次的错误
+
     const std::string name     = this->info_.name;                                     ///< 名称
     const bool        once     = (this->info_.mode == SkillListMode::once);            ///< 模式
     const int         interval = this->info_.interval > 0 ? this->info_.interval : 0;  ///< 预设时间

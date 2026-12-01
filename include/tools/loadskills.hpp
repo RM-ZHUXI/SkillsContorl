@@ -2,7 +2,7 @@
  * @file        loadskills.hpp
  * @brief       skill运行工具
  * @author      o_O a17398481273@163.com
- * @date        2026-11-21
+ * @date        2026-11-26
  * 
  * @version     1.2.0
  * @par         添加强制关闭函数 stop()        
@@ -21,9 +21,12 @@
 #include "findskills.hpp"
 #include "tools_api.hpp"
 #include "group/memory.hpp"
+#include "group/memory.hpp"
 
 #include <string>
 #include <vector>
+
+namespace sc::group { class SkillGroup; }
 
 #ifdef _WIN32
     #include <windows.h>
@@ -167,10 +170,10 @@ public:
  */
 struct SkillInfo
 {
-    SkillConfigInfo skill;                  ///< skill配置文件信息
-    bool load = false;                      ///< 是否被加载
-    bool used = false;                      ///< 是否被使用
-    sc::tools::LoadSkills loadskill;        ///< 加载函数
+    SkillConfigInfo skill;                       ///< skill配置文件信息
+    bool load = false;                           ///< 是否被加载
+    std::map<sc::group::SkillGroup*,bool>  used; ///< 是否被使用
+    sc::tools::LoadSkills loadskill;             ///< 加载函数
     
     /**
      * @brief 重新载入动态库

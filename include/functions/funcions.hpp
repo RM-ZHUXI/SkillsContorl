@@ -11,5 +11,6 @@
 
 #include "calibrate_camera.hpp"
 #include "calibrate_headeye.hpp"
+#include "console.hpp"
 
 #endif

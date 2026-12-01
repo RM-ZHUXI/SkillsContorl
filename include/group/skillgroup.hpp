@@ -3,7 +3,7 @@
  * @file        skillGroup.hpp
  * @brief       技能组管理器
  * @author      o_O a17398481273@163.com
- * @date        2026-11-26
+ * @date        2026-12-01
  */
 
 #ifndef GROUP_SKILLGROUP_HPP
@@ -17,6 +17,7 @@
 
 #include "skillList.hpp"
 #include "memory.hpp"
+#include "tools/state.hpp"
 
 namespace sc::group
 {
@@ -45,7 +46,13 @@ public:
     /**
      * @brief 析构函数
      */
-    ~SkillGroup() = default;
+    ~SkillGroup()
+    {
+        for(auto &e:tools::SC_ALL_SKILL_INFO)
+        {
+            e.second.used.erase(this);
+        }
+    }
 
     SkillGroup(const SkillGroup&) = delete;
     SkillGroup& operator=(const SkillGroup&) = delete;
@@ -64,6 +71,19 @@ public:
     const std::string& name() const
     {
         return name_;
+    }
+
+    /**
+     * @brief 获取Group memory
+     */
+    memory& getMemory()
+    {
+        return memory_;
+    }
+
+    const memory& getMemory() const
+    {
+        return memory_;
     }
 
 
@@ -105,7 +125,7 @@ public:
         if (skillList_.find(name) != skillList_.end())
             return end();
 
-        auto result = skillList_.try_emplace(name,name,&memory_);
+        auto result = skillList_.try_emplace(name,name,&memory_,this);
 
         if (!result.second)
             return end();

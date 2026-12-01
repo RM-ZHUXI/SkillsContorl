@@ -1,2826 +1,1149 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Skill Control · 控制台</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>skillcontrol · 控制台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg:        #0b0e14;
-    --panel:     #11151f;
-    --panel-2:   #161b28;
-    --border:    #232a3b;
-    --text:      #e6edf3;
-    --text-dim:  #8b949e;
-    --accent:    #4f9cf9;
-    --accent-2:  #7c5cff;
-    --ok:        #3fb950;
-    --err:       #f85149;
-    --warn:      #d29922;
-    --radius:    12px;
-    --shadow:    0 8px 24px rgba(0,0,0,.35);
+  :root{
+    --ground:#f0f5f7;          /* 外框：产品的蓝灰 */
+    --surface:#ffffff;         /* 白纸 */
+    --raised:#f6f8f9;          /* 卡面 */
+    --active:#ebedee;
+    --border:#e4e9ec;
+    --rule:#eef1f3;
+    --control:#cdced1;
+    --text:#131416;
+    --muted:#5d5f60;
+    --accent:#1b6c80;
+    --positive:#1e7b4f;
+    --negative:#c4242a;
+    --warning:#92400e;
+    --pill-positive-bg:#dcfae5; --pill-positive-ink:#04250e;
+    --pill-negative-bg:#ffedea; --pill-negative-ink:#831c1e;
+    --pill-warning-bg:#fffbeb;  --pill-warning-ink:#92400e;
+    --pill-neutral-bg:#ebedee;  --pill-neutral-ink:#353736;
+    --radius-card:8px; --radius-control:6px; --radius-sheet:16px;
+    --sidebar-w:228px; --gap:24px; --pad:24px; --control-h:32px;
+    --fs-title:22px; --fs-section:16px; --fs-kpi:28px; --fs-body:14px; --fs-small:13px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--ground);color:var(--text);
+       font:var(--fs-body)/1.5 "IBM Plex Sans",Inter,system-ui,sans-serif;
+       -webkit-font-smoothing:antialiased}
+  h1,h2,h3,p,ol,ul{margin:0}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .small{font-size:var(--fs-small)}
+  .muted{color:var(--muted)}
+  .grow{flex:1}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+  .frame{display:grid;grid-template-columns:var(--sidebar-w) 1fr;grid-template-rows:48px 1fr;min-height:100vh}
+  .sidebar{grid-row:1/-1;display:flex;flex-direction:column;gap:24px;padding:16px 12px;background:var(--ground)}
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 8px}
+  .mark{width:24px;height:24px;color:var(--accent);flex:none}
+  .brand-text{display:flex;flex-direction:column;line-height:1.2}
+  .brand-text strong{font-size:14px;font-weight:600}
+  .brand-text span{font-size:13px;color:var(--muted)}
+  .nav{display:flex;flex-direction:column;gap:2px}
+  .nav-item{height:34px;padding:0 10px;border:0;border-radius:6px;background:transparent;
+            color:var(--muted);text-align:left;font-size:14px;display:flex;align-items:center}
+  .nav-item:hover{background:var(--active);color:var(--text)}
+  .nav-item.active{background:var(--active);color:var(--text);font-weight:500}
+  .side-foot{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-top:auto;
+             font-size:13px;color:var(--muted)}
+  .topbar{grid-column:2;display:flex;align-items:center;gap:12px;padding:0 var(--pad);background:var(--ground)}
+  .crumb{font-size:13px;color:var(--muted)}
+  .crumb b{color:var(--text);font-weight:500}
+  .crumb-sep{margin:0 6px;color:var(--control)}
+  .topbar-right{display:flex;align-items:center;gap:12px;margin-left:auto}
+  #msg{min-width:0}
+  #msg.err{color:var(--negative)}
+  #msg.ok{color:var(--positive)}
+  .sheet{grid-column:2;margin:0 8px 8px 0;min-height:0;overflow:auto;
+         padding:var(--pad);background:var(--surface);border:1px solid var(--border);
+         border-radius:var(--radius-sheet)}
+  .view{max-width:1120px;margin:0 auto}
+  .title-row{display:flex;align-items:flex-end;gap:16px;margin-bottom:var(--gap)}
+  .title-main{display:flex;flex-direction:column;gap:6px;min-width:0}
+  h1{font-size:var(--fs-title);font-weight:600;letter-spacing:-.01em}
+  h2{font-size:var(--fs-section);font-weight:600}
+  .subline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .title-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .btn{height:var(--control-h);padding:0 12px;border:1px solid transparent;border-radius:var(--radius-control);
+       background:transparent;font-size:13px;font-weight:500;white-space:nowrap}
+  .btn:hover{background:var(--active)}
+  .btn-primary{background:var(--text);color:#fff}
+  .btn-primary:hover{background:#2a2c2e}
+  .btn-secondary{background:var(--surface);border-color:var(--border)}
+  .btn-secondary:hover{background:var(--raised)}
+  .btn-quiet{color:var(--muted)}
+  .btn-danger{color:var(--negative)}
+  .btn-danger:hover{background:var(--pill-negative-bg)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn-sm{height:28px;padding:0 10px;font-size:13px}
+  .input{height:var(--control-h);padding:0 10px;border:1px solid var(--border);
+         border-radius:var(--radius-control);background:var(--surface);font-size:13px;min-width:0}
+  .input:focus-visible{border-color:var(--accent)}
+  .input-sm{height:28px;width:120px;font-size:13px}
+  .pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;
+        font-size:13px;font-weight:500;white-space:nowrap}
+  .pill-neutral{background:var(--pill-neutral-bg);color:var(--pill-neutral-ink)}
+  .pill-positive{background:var(--pill-positive-bg);color:var(--pill-positive-ink)}
+  .pill-negative{background:var(--pill-negative-bg);color:var(--pill-negative-ink)}
+  .pill-warning{background:var(--pill-warning-bg);color:var(--pill-warning-ink)}
+  .kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:var(--gap);
+             background:var(--raised);border-radius:var(--radius-card)}
+  .kpi{padding:16px 20px;border-left:1px solid var(--border);min-width:0}
+  .kpi:first-child{border-left:0}
+  .kpi-label{font-size:13px;color:var(--muted);margin-bottom:4px}
+  .kpi-value{font-size:24px;font-weight:400;line-height:1.2;font-variant-numeric:tabular-nums}
+  .kpi.lead .kpi-value{font-size:32px;color:var(--accent)}
+  .kpi-sub{font-size:13px;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kpi.negative .kpi-value{color:var(--negative)}
+  .kpi-bar{height:4px;border-radius:2px;background:var(--active);margin-top:8px;overflow:hidden}
+  .kpi-bar span{display:block;height:100%;background:var(--accent)}
+  .panel{background:var(--raised);border-radius:var(--radius-card);padding:20px}
+  .panel-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .live-panel{margin-bottom:var(--gap)}
+  .live-row{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:10px;align-items:center;
+            padding:10px 0;border-bottom:1px solid var(--border)}
+  .live-stack .live-row:last-child{border-bottom:0}
+  .live-name{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .live-name b{font-size:14px;font-weight:600}
+  .live-name .meta{font-size:13px;color:var(--muted)}
+  .overview-grid{display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:var(--gap);align-items:start}
+  .left-col{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+  .groups-panel{min-width:0}
+  .group-table{display:flex;flex-direction:column}
+  .group-head-row,.group-row{display:grid;grid-template-columns:minmax(0,1fr) 56px 72px 56px auto;
+                             gap:8px;align-items:center;padding:8px}
+  .group-head-row{font-size:12px;color:var(--muted);border-bottom:1px solid var(--rule)}
+  .group-row{border-bottom:1px solid var(--rule);cursor:pointer;min-height:48px}
+  .group-row:last-child{border-bottom:0}
+  .group-row:hover{background:var(--surface)}
+  .group-row.active{background:var(--surface);border-left:2px solid var(--accent);padding-left:6px}
+  .group-name{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .group-sub{display:none;font-size:13px;color:var(--muted);font-weight:400}
+  .list-sub{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:10px;align-items:center;
+            min-height:44px;padding:8px 8px 8px 28px;border-bottom:1px solid var(--rule);cursor:pointer}
+  .list-sub:hover{background:var(--surface)}
+  .list-sub.active{background:var(--surface);border-left:2px solid var(--accent);padding-left:26px}
+  .list-main{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .list-name{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .list-meta{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .list-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 8px 8px 28px;border-bottom:1px solid var(--rule)}
+  .list-add .input{width:140px}
+  .num{text-align:right;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .num.negative{color:var(--negative)}
+  .col-run{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+  .row-actions{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--control);flex:none}
+  .dot.on{background:var(--positive)}
+  .dot.err{background:var(--negative)}
+  .detail-panel{position:sticky;top:0}
+  .detail-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .detail-name{font-size:16px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kv{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
+  .kv:last-child{border-bottom:0}
+  .kv-label{font-size:13px;color:var(--muted);flex:none;width:64px}
+  .kv .input{flex:1}
+  .chain{list-style:none;display:flex;flex-direction:column;gap:6px;margin:8px 0}
+  .chain-step{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--surface);
+              border:1px solid var(--border);border-radius:var(--radius-control);font-size:13px}
+  .chain-step.dragging{opacity:.5}
+  .chain-step.drop-before{border-top:2px solid var(--accent)}
+  .chain-step.drop-after{border-bottom:2px solid var(--accent)}
+  .step-no{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted);width:14px;flex:none}
+  .grip{width:10px;height:16px;color:var(--control);cursor:grab;flex:none}
+  .step-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .icon-btn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;
+            border:0;border-radius:4px;background:transparent;color:var(--muted)}
+  .icon-btn:hover{background:var(--active);color:var(--text)}
+  .pool{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+  .pool-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px dashed var(--border);
+             border-radius:var(--radius-control);background:transparent;font-size:13px;text-align:left}
+  .pool-item:hover{border-color:var(--accent)}
+  .pool-item.locked{opacity:.55;cursor:not-allowed}
+  .pool-item .sub{font-size:13px;color:var(--muted);margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .section-label{font-size:13px;color:var(--muted);margin:14px 0 2px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:8px 0 12px}
+  .field{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+  .field.full{grid-column:1/-1}
+  .field .input{width:100%}
+  .result{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-control);
+          padding:10px;margin-top:10px;max-height:180px;overflow:auto;white-space:pre-wrap;word-break:break-all;
+          font-size:13px;color:var(--muted)}
+  .calib-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);align-items:start}
+  .calib-panel .panel-head{margin-bottom:4px}
+  .empty{padding:20px 0}
+  .empty h3{font-size:14px;font-weight:600;margin-bottom:4px}
+  .empty p{font-size:13px;color:var(--muted)}
+  .error-details{margin-top:6px}
+  .error-details summary{cursor:pointer;font-size:13px;color:var(--muted)}
+  .error-details pre{margin:8px 0 0;padding:10px;background:var(--surface);border:1px solid var(--border);
+                     border-radius:var(--radius-control);font-family:"IBM Plex Mono",monospace;font-size:13px;white-space:pre-wrap;word-break:break-all;
+                     color:var(--muted);max-height:140px;overflow:auto}
+  .table-wrap{overflow-x:auto}
+  table.mem{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+  table.mem th{font-size:13px;font-weight:400;color:var(--muted);text-align:left;padding:6px 4px}
+  table.mem th.num,table.mem td.num{text-align:right}
+  table.mem td{padding:7px 4px;border-top:1px solid var(--rule)}
+  table.mem td.key,table.mem td.type{font-family:"IBM Plex Mono",monospace;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  table.mem td.key{max-width:150px}
+  table.mem td.type{max-width:150px;color:var(--muted)}
+  @media (max-width:1100px){
+    .overview-grid{grid-template-columns:1fr}
+    .detail-panel{position:static}
+  }
+  @media (max-width:900px){
+    .frame{display:block}
+    .sidebar{display:none}
+    .topbar{height:48px;padding:0 16px}
+    .sheet{margin:0;border:0;border-radius:0;padding:16px}
+    .view{max-width:none}
+    .calib-grid{grid-template-columns:1fr}
+    .kpi-strip{grid-template-columns:1fr 1fr}
+    .kpi{border-top:1px solid var(--border)}
+    .kpi:nth-child(3){border-left:0}
+    .kpi:nth-child(-n+2){border-top:0}
+    .group-head-row{display:none}
+    .group-row{grid-template-columns:minmax(0,1fr) 72px;grid-template-areas:"name run" "actions actions";
+               row-gap:8px;padding:12px 8px}
+    .col-name{grid-area:name}
+    .col-run{grid-area:run}
+    .col-actions{grid-area:actions;justify-content:flex-start}
+    .col-chains,.col-err{display:none}
+    .group-sub{display:block}
+    .list-sub{grid-template-columns:14px minmax(0,1fr) auto;
+              grid-template-areas:"dot main pill" ". actions actions";row-gap:6px}
+    .list-sub > .dot{grid-area:dot}
+    .list-main{grid-area:main}
+    .list-sub > .pill{grid-area:pill}
+    .list-sub > .row-actions{grid-area:actions;justify-content:flex-start}
+    .form-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:600px){
+    .title-row{align-items:flex-start;flex-direction:column}
+    .title-actions{margin-left:0;width:100%}
+    .live-row{grid-template-columns:14px minmax(0,1fr) auto;row-gap:6px}
+    .live-row .row-actions{grid-column:2/-1;justify-content:flex-start}
   }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-
-  html, body { height: 100%; }
-
-  body {
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    padding: 32px 24px 60px;
-  }
-
-  /* ---------- 顶部 ---------- */
-  header {
-    max-width: 1200px;
-    margin: 0 auto 28px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-
-  .title { display: flex; align-items: center; gap: 14px; }
-
-  .logo {
-    width: 42px; height: 42px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    display: grid; place-items: center;
-    font-weight: 800; font-size: 20px;
-    box-shadow: 0 8px 20px rgba(79,156,249,.35);
-    animation: logoPulse 3s ease-in-out infinite;
-  }
-  @keyframes logoPulse {
-    0%, 100% { transform: scale(1);    box-shadow: 0 8px 20px rgba(79,156,249,.35); }
-    50%      { transform: scale(1.06); box-shadow: 0 10px 28px rgba(124,92,255,.5); }
-  }
-
-  h1 { font-size: 20px; font-weight: 700; letter-spacing: .3px; }
-
-  .subtitle { font-size: 12px; color: var(--text-dim); margin-top: 3px; }
-
-  .status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 14px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    font-size: 12.5px;
-    color: var(--text-dim);
-    transition: border-color .3s, color .3s;
-  }
-  .status-pill .dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: var(--text-dim);
-    transition: background .3s, box-shadow .3s;
-  }
-  .status-pill.ok  { border-color: rgba(63,185,80,.35); color: #cbe6cf; }
-  .status-pill.ok .dot  { background: var(--ok); box-shadow: 0 0 0 0 rgba(63,185,80,.6);
-                          animation: pulse 1.6s ease-out infinite; }
-  .status-pill.err { border-color: rgba(248,81,73,.4); color: #ffd5d3; }
-  .status-pill.err .dot { background: var(--err); }
-
-  @keyframes pulse {
-    0%   { box-shadow: 0 0 0 0   rgba(63,185,80,.55); }
-    100% { box-shadow: 0 0 0 10px rgba(63,185,80,0);   }
-  }
-
-  /* ---------- 布局 ---------- */
-  main {
-    max-width: 1200px;
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 22px;
-    align-items: start;
-  }
-
-  @media (min-width: 960px) {
-    main { grid-template-columns: 1fr 1fr; }
-    main > .panel.span-2 { grid-column: span 2; }
-  }
-
-  .panel {
-    background: linear-gradient(180deg, var(--panel), var(--panel-2));
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    overflow: hidden;
-    opacity: 0;
-    transform: translateY(12px);
-    animation: fadeUp .5s ease forwards;
-  }
-  .panel:nth-child(1) { animation-delay: .05s; }
-  .panel:nth-child(2) { animation-delay: .15s; }
-  .panel:nth-child(3) { animation-delay: .25s; }
-  .panel:nth-child(4) { animation-delay: .35s; }
-  .panel:nth-child(5) { animation-delay: .45s; }
-
-  @keyframes fadeUp { to { opacity: 1; transform: none; } }
-
-  .panel-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border);
-    background: rgba(255,255,255,.015);
-    flex-wrap: wrap;
-  }
-
-  .panel-title {
-    display: flex; align-items: center; gap: 10px;
-    font-size: 14px; font-weight: 600;
-    letter-spacing: .3px;
-  }
-  .panel-title .icon {
-    width: 26px; height: 26px; border-radius: 8px;
-    display: grid; place-items: center;
-    font-size: 14px;
-    background: rgba(79,156,249,.15);
-    color: var(--accent);
-  }
-
-  .head-actions {
-    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  }
-
-  .panel-body { padding: 16px 20px 20px; }
-
-  /* ---------- 表格 ---------- */
-  .tbl-wrap { overflow-x: auto; }
-
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  thead th {
-    text-align: left;
-    color: var(--text-dim);
-    font-weight: 500;
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: .6px;
-    padding: 8px 12px;
-    border-bottom: 1px solid var(--border);
-  }
-  tbody td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,.03); }
-  tbody tr { transition: background .2s; }
-  tbody tr:hover { background: rgba(79,156,249,.06); }
-  tbody tr.row-enter { animation: rowIn .35s ease; }
-  @keyframes rowIn {
-    from { opacity: 0; transform: translateX(-8px); }
-    to   { opacity: 1; transform: none; }
-  }
-
-  td.num { text-align: right; font-variant-numeric: tabular-nums; color: #b9c4d2; }
-  td.name { font-weight: 600; color: #dbe6f3; }
-  .badge {
-    display: inline-block;
-    padding: 2px 9px;
-    border-radius: 999px;
-    font-size: 11.5px;
-    background: rgba(124,92,255,.15);
-    color: #b9a8ff;
-    border: 1px solid rgba(124,92,255,.25);
-  }
-
-  td.val-cell { max-width: 340px; }
-  .val {
-    max-width: 340px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
-    font-size: 12.5px;
-    color: #b9c4d2;
-    cursor: help;
-  }
-
-  .desc {
-    color: var(--text-dim);
-    font-size: 12.5px;
-    max-width: 320px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    cursor: help;
-  }
-
-  /* ---------- 按钮 ---------- */
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 16px;
-    border: 1px solid var(--border);
-    background: var(--panel-2);
-    color: var(--text);
-    border-radius: 9px;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: transform .12s ease, background .2s, border-color .2s, box-shadow .2s;
-    position: relative;
-    overflow: hidden;
-  }
-  .btn:hover {
-    border-color: rgba(79,156,249,.5);
-    box-shadow: 0 4px 14px rgba(79,156,249,.18);
-    transform: translateY(-1px);
-  }
-  .btn:active { transform: translateY(0) scale(.98); }
-
-  .btn.primary {
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    border-color: transparent;
-    color: #fff;
-    box-shadow: 0 6px 18px rgba(79,156,249,.35);
-  }
-  .btn.primary:hover { box-shadow: 0 8px 24px rgba(124,92,255,.45); }
-
-  .btn.sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; gap: 6px; }
-  .btn.danger { border-color: rgba(248,81,73,.35); color: #ffd5d3; }
-  .btn.danger:hover {
-    border-color: rgba(248,81,73,.7);
-    box-shadow: 0 4px 14px rgba(248,81,73,.2);
-  }
-
-  .btn .spinner {
-    width: 14px; height: 14px;
-    border: 2px solid rgba(255,255,255,.35);
-    border-top-color: #fff;
-    border-radius: 50%;
-    display: none;
-    animation: spin .7s linear infinite;
-  }
-  .btn.loading .spinner { display: inline-block; }
-  .btn.loading .label   { opacity: .85; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* ---------- 表单控件 ---------- */
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 12px;
-  }
-  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  .field > label { font-size: 12px; color: var(--text-dim); }
-
-  input[type="text"], input[type="number"], textarea, select {
-    width: 100%;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    color: var(--text);
-    border-radius: 9px;
-    padding: 9px 12px;
-    font-size: 13px;
-    font-family: inherit;
-    outline: none;
-    transition: border-color .2s, box-shadow .2s;
-  }
-  input::placeholder, textarea::placeholder { color: #5b6473; }
-  input:focus, textarea:focus, select:focus {
-    border-color: rgba(79,156,249,.6);
-    box-shadow: 0 0 0 3px rgba(79,156,249,.15);
-  }
-  textarea {
-    min-height: 84px;
-    resize: vertical;
-    font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
-    line-height: 1.5;
-  }
-
-  .inline { display: flex; align-items: center; gap: 10px; }
-  .inline > input, .inline > select { flex: 1; min-width: 0; }
-
-  .row-actions {
-    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    margin-top: 14px;
-  }
-
-  .divider { height: 1px; background: var(--border); margin: 18px 0; }
-
-  .result-text {
-    margin-top: 12px;
-    font-size: 12.5px;
-    color: var(--text-dim);
-    font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
-    word-break: break-all;
-    min-height: 16px;
-  }
-
-  /* ---------- 技能链 ---------- */
-  .chain {
-    position: relative;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: linear-gradient(180deg, rgba(255,255,255,.022), rgba(255,255,255,.004));
-    padding: 14px 16px;
-    margin-bottom: 14px;
-    transition: border-color .25s, box-shadow .25s;
-  }
-  .chain:hover { border-color: rgba(79,156,249,.4); }
-  .chain.running {
-    border-color: rgba(63,185,80,.38);
-    box-shadow: 0 0 0 1px rgba(63,185,80,.08), 0 10px 26px rgba(0,0,0,.28);
-  }
-  .chain.editing { border-style: dashed; border-color: rgba(210,153,34,.5); }
-
-  .chain-head {
-    display: flex; align-items: flex-start; justify-content: space-between;
-    gap: 12px; flex-wrap: wrap;
-  }
-  .chain-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
-  .chain-name { font-size: 15px; font-weight: 700; letter-spacing: .2px; }
-  .chain-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-
-  .mode-badge, .ivl-badge {
-    display: inline-block;
-    padding: 2px 9px;
-    border-radius: 999px;
-    font-size: 11.5px;
-    white-space: nowrap;
-    border: 1px solid var(--border);
-    background: rgba(255,255,255,.03);
-    color: var(--text-dim);
-  }
-  .mode-badge.once  { color: #b9a8ff; border-color: rgba(124,92,255,.4);  background: rgba(124,92,255,.14); }
-  .mode-badge.while { color: #8fc7ff; border-color: rgba(79,156,249,.42); background: rgba(79,156,249,.14); }
-
-  .chain-meta {
-    margin-top: 9px;
-    font-size: 12px;
-    color: var(--text-dim);
-    line-height: 1.7;
-    word-break: break-all;
-  }
-  .chain-err {
-    margin-top: 6px;
-    font-size: 12px;
-    color: #ffb3ae;
-    word-break: break-all;
-  }
-
-  .chain-strip-wrap {
-    margin-top: 12px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 4px 2px 8px;
-    scrollbar-width: thin;
-  }
-  .chain-strip {
-    display: flex;
-    align-items: center;
-    width: max-content;
-    min-width: 100%;
-  }
-
-  .chain-node {
-    flex: 0 0 auto;
-    min-width: 118px;
-    max-width: 210px;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: linear-gradient(180deg, var(--panel-2), var(--panel));
-    display: flex; flex-direction: column; gap: 3px;
-    transition: border-color .2s, box-shadow .2s;
-  }
-  .chain-node .node-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .chain-node .node-name {
-    font-size: 13.5px; font-weight: 600; color: #dbe6f3;
-    line-height: 1.3; word-break: break-all;
-  }
-  .chain-node .node-ver { font-size: 11px; color: var(--text-dim); }
-
-  .node-idx {
-    flex: 0 0 auto;
-    width: 18px; height: 18px;
-    border-radius: 50%;
-    display: grid; place-items: center;
-    font-size: 10.5px;
-    font-variant-numeric: tabular-nums;
-    color: var(--text-dim);
-    background: rgba(255,255,255,.05);
-    border: 1px solid var(--border);
-  }
-
-  .chain-node.active {
-    border-color: rgba(63,185,80,.75);
-    animation: nodeBreath 1.6s ease-in-out infinite;
-  }
-  .chain-node.active .node-idx {
-    color: #0b0e14; background: var(--ok); border-color: transparent; font-weight: 700;
-  }
-  @keyframes nodeBreath {
-    0%, 100% { box-shadow: 0 0 0 1px rgba(63,185,80,.3),  0 0 10px rgba(63,185,80,.22); transform: translateY(0); }
-    50%      { box-shadow: 0 0 0 2px rgba(63,185,80,.55), 0 0 24px rgba(63,185,80,.5);  transform: translateY(-2px); }
-  }
-
-  .chain-node.placeholder {
-    min-width: 220px;
-    padding: 16px 14px;
-    border-style: dashed;
-    border-color: rgba(139,148,158,.42);
-    background: rgba(255,255,255,.014);
-    color: var(--text-dim);
-    font-size: 12.5px;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-  }
-
-  .chain-link {
-    position: relative;
-    flex: 0 0 auto;
-    width: 46px; height: 2px;
-    margin: 0 3px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, var(--border), rgba(79,156,249,.5));
-  }
-  .chain-link::after {
-    content: "";
-    position: absolute;
-    right: -1px; top: 50%;
-    transform: translateY(-50%);
-    width: 0; height: 0;
-    border-left: 7px solid rgba(79,156,249,.7);
-    border-top: 5px solid transparent;
-    border-bottom: 5px solid transparent;
-  }
-  .chain.running .chain-link {
-    background-image: repeating-linear-gradient(90deg,
-      rgba(79,156,249,.2) 0 6px, rgba(79,156,249,.9) 6px 12px);
-    background-size: 12px 100%;
-    animation: linkFlow .9s linear infinite;
-  }
-  @keyframes linkFlow {
-    from { background-position: 0 0; }
-    to   { background-position: 12px 0; }
-  }
-
-  .chain-term {
-    flex: 0 0 auto;
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 10.5px;
-    letter-spacing: .5px;
-    color: var(--text-dim);
-    white-space: nowrap;
-  }
-  .chain-term .term-cap {
-    position: relative;
-    display: grid; place-items: center;
-    width: 20px; height: 20px;
-    border-radius: 50%;
-  }
-  .chain-term.start .term-cap {
-    border: 2px solid rgba(63,185,80,.75);
-    background: rgba(63,185,80,.16);
-  }
-  .chain-term.start .term-cap::after {
-    content: "";
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    background: var(--ok);
-  }
-  .chain.running .chain-term.start .term-cap {
-    animation: termPulse 1.6s ease-out infinite;
-  }
-  @keyframes termPulse {
-    0%   { box-shadow: 0 0 0 0   rgba(63,185,80,.55); }
-    100% { box-shadow: 0 0 0 9px rgba(63,185,80,0);   }
-  }
-  .chain-term.end .term-cap {
-    border-radius: 7px;
-    border: 2px solid rgba(79,156,249,.6);
-    background: rgba(79,156,249,.14);
-  }
-  .chain-term.end .term-cap::after {
-    content: "";
-    position: absolute;
-    left: 50%; top: 50%;
-    transform: translate(-50%, -50%);
-    margin-left: 1px;
-    width: 0; height: 0;
-    border-left: 7px solid var(--accent);
-    border-top: 5px solid transparent;
-    border-bottom: 5px solid transparent;
-  }
-
-  .run-badge {
-    display: inline-block;
-    padding: 2px 9px;
-    border-radius: 999px;
-    font-size: 11.5px;
-    border: 1px solid var(--border);
-    color: var(--text-dim);
-    background: rgba(255,255,255,.03);
-  }
-  .run-badge.running {
-    color: #7ee787;
-    border-color: rgba(63,185,80,.4);
-    background: rgba(63,185,80,.12);
-  }
-  .run-badge.stopped {
-    color: var(--text-dim);
-    border-color: var(--border);
-    background: rgba(255,255,255,.03);
-  }
-  .run-badge.starting {
-    color: #e3b341;
-    border-color: rgba(210,153,34,.45);
-    background: rgba(210,153,34,.12);
-  }
-
-  /* ---------- 链编辑器 ---------- */
-  .editor {
-    border: 1px dashed var(--border);
-    border-radius: var(--radius);
-    padding: 14px 16px 16px;
-    background: rgba(255,255,255,.01);
-    transition: border-color .25s, background .25s;
-  }
-  .editor.active {
-    border-color: rgba(210,153,34,.5);
-    background: rgba(210,153,34,.04);
-  }
-  .editor-title {
-    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    font-size: 13px;
-    font-weight: 600;
-    margin-bottom: 12px;
-    color: #cbd6e4;
-  }
-  .editor-hint { font-size: 11.5px; font-weight: 400; color: var(--text-dim); }
-
-  .editor-canvas {
-    margin-top: 14px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: rgba(255,255,255,.014);
-  }
-  .editor-strip-wrap {
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 10px 12px;
-    scrollbar-width: thin;
-  }
-  .editor-strip {
-    display: flex;
-    align-items: center;
-    width: max-content;
-    min-width: 100%;
-    min-height: 74px;
-  }
-
-  .edit-node {
-    position: relative;
-    flex: 0 0 auto;
-    min-width: 132px;
-    max-width: 210px;
-    padding: 10px 12px;
-    border: 1px dashed rgba(79,156,249,.45);
-    border-radius: 10px;
-    background: rgba(79,156,249,.07);
-    display: flex; flex-direction: column; gap: 3px;
-    cursor: grab;
-    user-select: none;
-    -webkit-user-select: none;
-    transition: opacity .15s, transform .15s, border-color .15s, background .15s;
-  }
-  .edit-node:hover { border-color: rgba(79,156,249,.85); background: rgba(79,156,249,.13); }
-  .edit-node.dragging {
-    opacity: .35;
-    transform: scale(.96);
-    cursor: grabbing;
-    border-style: solid;
-  }
-  .edit-node .node-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .edit-node .edit-node-name {
-    font-size: 13px; font-weight: 600; color: #dbe6f3;
-    line-height: 1.3; word-break: break-all;
-  }
-  .edit-node .edit-node-ver { font-size: 11px; color: var(--text-dim); }
-  .edit-node .edit-node-tools { display: flex; gap: 4px; margin-top: 8px; }
-  .edit-node .edit-node-tools .btn { padding: 2px 8px; font-size: 11.5px; border-radius: 6px; }
-  .edit-node.active {
-    border-style: solid;
-    border-color: rgba(63,185,80,.8);
-    animation: nodeBreath 1.6s ease-in-out infinite;
-  }
-  .edit-node.active .node-idx {
-    color: #0b0e14; background: var(--ok); border-color: transparent; font-weight: 700;
-  }
-
-  .edit-node.drop-before::before,
-  .edit-node.drop-after::after {
-    content: "";
-    position: absolute;
-    top: -5px; bottom: -5px;
-    width: 3px;
-    border-radius: 2px;
-    background: var(--accent);
-    box-shadow: 0 0 10px rgba(79,156,249,.9);
-  }
-  .edit-node.drop-before::before { left: -8px; }
-  .edit-node.drop-after::after   { right: -8px; }
-
-  .edit-drop-tail {
-    flex: 0 0 auto;
-    display: grid; place-items: center;
-    min-width: 108px;
-    padding: 16px 12px;
-    margin: 0 6px;
-    border: 1px dashed rgba(139,148,158,.45);
-    border-radius: 10px;
-    color: var(--text-dim);
-    font-size: 11.5px;
-    text-align: center;
-    background: rgba(255,255,255,.012);
-    transition: border-color .15s, color .15s, background .15s;
-  }
-  .edit-drop-tail.armed {
-    border-color: var(--accent);
-    color: #cfe2ff;
-    background: rgba(79,156,249,.12);
-  }
-
-  /* ---------- 空状态 ---------- */
-  .empty {
-    text-align: center;
-    color: var(--text-dim);
-    padding: 28px 12px;
-    font-size: 13px;
-  }
-  .empty svg { opacity: .4; margin-bottom: 8px; }
-
-  /* ---------- Toast ---------- */
-  #toast {
-    position: fixed;
-    right: 24px; bottom: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    z-index: 999;
-  }
-  .toast {
-    min-width: 220px;
-    max-width: 380px;
-    padding: 12px 16px;
-    border-radius: 10px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow);
-    font-size: 13px;
-    display: flex; align-items: center; gap: 10px;
-    transform: translateX(120%);
-    animation: toastIn .35s ease forwards;
-    word-break: break-all;
-  }
-  .toast.out { animation: toastOut .3s ease forwards; }
-  .toast .dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: var(--accent);
-    flex-shrink: 0;
-  }
-  .toast.ok  .dot { background: var(--ok); }
-  .toast.err .dot { background: var(--err); }
-
-  @keyframes toastIn  { to { transform: none; } }
-  @keyframes toastOut { to { transform: translateX(120%); opacity: 0; } }
-
-  /* ---------- 数字滚动 ---------- */
-  .counter { display: inline-block; }
-  .counter.tick { animation: tick .35s ease; }
-  @keyframes tick {
-    0%   { transform: scale(1);    color: inherit; }
-    40%  { transform: scale(1.25); color: var(--accent); }
-    100% { transform: scale(1);    color: inherit; }
-  }
-
-  /* ---------- 标定面板通用样式 ---------- */
-  .calib-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 12px;
-  }
-
-  .calib-badge {
-    display: inline-block;
-    padding: 2px 10px;
-    border-radius: 999px;
-    font-size: 11.5px;
-    border: 1px solid var(--border);
-    background: rgba(255,255,255,.03);
-    color: var(--text-dim);
-    white-space: nowrap;
-  }
-  .calib-badge.idle    { color: var(--text-dim); }
-  .calib-badge.running {
-    color: #e3b341;
-    border-color: rgba(210,153,34,.45);
-    background: rgba(210,153,34,.12);
-    animation: calibBlink 1.2s ease-in-out infinite;
-  }
-  .calib-badge.done {
-    color: #7ee787;
-    border-color: rgba(63,185,80,.4);
-    background: rgba(63,185,80,.12);
-  }
-  .calib-badge.failed {
-    color: #ffd5d3;
-    border-color: rgba(248,81,73,.4);
-    background: rgba(248,81,73,.12);
-  }
-  @keyframes calibBlink {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(210,153,34,.5); }
-    50%      { box-shadow: 0 0 0 8px rgba(210,153,34,0); }
-  }
-
-  .calib-result {
-    margin-top: 14px;
-    padding: 12px 14px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: rgba(255,255,255,.014);
-    font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
-    font-size: 12.5px;
-    line-height: 1.65;
-    color: #b9c4d2;
-    word-break: break-all;
-    white-space: pre-wrap;
-    min-height: 20px;
-  }
-  .calib-result.ok    { border-color: rgba(63,185,80,.35);  color: #cbe6cf; }
-  .calib-result.err   { border-color: rgba(248,81,73,.35);  color: #ffd5d3; }
-
-  .calib-progress {
-    margin-top: 12px;
-    height: 4px;
-    border-radius: 3px;
-    background: rgba(255,255,255,.05);
-    overflow: hidden;
-    position: relative;
-    display: none;
-  }
-  .calib-progress.show { display: block; }
-  .calib-progress::after {
-    content: "";
-    position: absolute;
-    left: -35%;
-    top: 0; bottom: 0;
-    width: 35%;
-    border-radius: 3px;
-    background: linear-gradient(90deg,
-      rgba(79,156,249,0),  rgba(79,156,249,.9), rgba(124,92,255,.9),
-      rgba(79,156,249,0));
-    animation: calibSlide 1.2s ease-in-out infinite;
-  }
-  @keyframes calibSlide {
-    from { left: -35%; }
-    to   { left: 100%; }
-  }
-
-  /* ---------- 标定 Tab 切换 ---------- */
-  .tabs {
-    display: inline-flex;
-    gap: 4px;
-    padding: 3px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--bg);
-  }
-  .tabs .tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 14px;
-    border-radius: 7px;
-    border: none;
-    background: transparent;
-    color: var(--text-dim);
-    font-size: 12.5px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: color .2s, background .2s, box-shadow .2s;
-    white-space: nowrap;
-  }
-  .tabs .tab:hover { color: var(--text); }
-  .tabs .tab.active {
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(79,156,249,.35);
-  }
-  .tabs .tab .step {
-    display: inline-grid; place-items: center;
-    width: 18px; height: 18px;
-    border-radius: 50%;
-    font-size: 10.5px;
-    background: rgba(255,255,255,.12);
-    color: inherit;
-  }
-  .tabs .tab.active .step {
-    background: rgba(255,255,255,.28);
-    color: #fff;
-  }
-
-  .tab-panel { display: none; }
-  .tab-panel.active { display: block; }
-
-  /* ---------- 标定流程提示条 ---------- */
-  .calib-flow-tip {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    margin-bottom: 16px;
-    border-radius: 10px;
-    border: 1px solid rgba(210,153,34,.35);
-    background: rgba(210,153,34,.08);
-    color: #f0d38a;
-    font-size: 12.5px;
-    line-height: 1.55;
-  }
-  .calib-flow-tip .flow-icon {
-    flex: 0 0 auto;
-    width: 22px; height: 22px;
-    border-radius: 50%;
-    display: grid; place-items: center;
-    background: rgba(210,153,34,.22);
-    color: #f5c451;
-    font-size: 13px;
-    font-weight: 700;
-  }
-  .calib-flow-tip strong { color: #ffe0a0; }
-
-  .calib-flow-steps {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .calib-flow-steps .step-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 2px 10px;
-    border-radius: 999px;
-    font-size: 11.5px;
-    border: 1px solid rgba(255,255,255,.14);
-    background: rgba(255,255,255,.04);
-    color: #e6edf3;
-  }
-  .calib-flow-steps .step-pill .num {
-    display: inline-grid; place-items: center;
-    width: 16px; height: 16px;
-    border-radius: 50%;
-    background: rgba(79,156,249,.4);
-    color: #fff;
-    font-size: 10px;
-    font-weight: 700;
-  }
-  .calib-flow-steps .arrow { color: var(--text-dim); font-size: 12px; }
 </style>
 </head>
 <body>
+<div class="frame">
+  <aside class="sidebar">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7.5 8.5a3.5 3.5 0 0 0 0 7" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M16.5 8.5a3.5 3.5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M8.8 12h6.4" stroke="currentColor" stroke-width="1.8"/>
+      </svg>
+      <div class="brand-text"><strong>skillcontrol</strong><span>控制台</span></div>
+    </div>
+    <nav class="nav" aria-label="主导航">
+      <button class="nav-item active" data-view="run">运行</button>
+      <button class="nav-item" data-view="calib">标定</button>
+    </nav>
+    <div class="side-foot"><span class="dot on"></span><span class="mono" id="httpLabel">HTTP</span></div>
+  </aside>
 
-<header>
-  <div class="title">
-    <div class="logo">S</div>
-    <div>
-      <h1>Skill Control · 控制台</h1>
-      <div class="subtitle">实时内存监控 · 技能管理 · 技能链调度 · 标定</div>
+  <div class="topbar">
+    <div class="crumb">控制台<span class="crumb-sep">/</span><b id="crumbView">运行</b></div>
+    <div class="topbar-right">
+      <span class="small muted" id="freshness">更新于 --:--:--</span>
+      <span id="msg" class="small"></span>
+      <button class="btn btn-quiet" onclick="refresh()">刷新</button>
     </div>
   </div>
-  <div class="status-pill" id="statusPill">
-    <span class="dot"></span>
-    <span id="statusText">连接中…</span>
-  </div>
-</header>
 
-<main>
-
-  <!-- ============ 内存实时监控 ============ -->
-  <section class="panel span-2">
-    <div class="panel-head">
-      <div class="panel-title">
-        <span class="icon">M</span>
-        <span>内存实时监控</span>
-      </div>
-      <span style="font-size:12px;color:var(--text-dim)">
-        共 <span id="memCount" class="counter">0</span> 项 · <span id="memHint">每 500ms 刷新</span>
-      </span>
-    </div>
-    <div class="panel-body">
-      <div class="tbl-wrap">
-        <table id="memTable">
-          <thead>
-            <tr>
-              <th>名称</th>
-              <th>类型</th>
-              <th style="text-align:right">大小 (字节)</th>
-              <th>值</th>
-            </tr>
-          </thead>
-          <tbody id="memBody"></tbody>
-        </table>
-        <div class="empty" id="memEmpty" style="display:none">暂无内存数据</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ 技能列表 ============ -->
-  <section class="panel span-2">
-    <div class="panel-head">
-      <div class="panel-title">
-        <span class="icon" style="background:rgba(124,92,255,.15);color:#b9a8ff">K</span>
-        <span>技能列表</span>
-      </div>
-      <div class="head-actions">
-        <span style="font-size:12px;color:var(--text-dim)">
-          共 <span id="skillCount" class="counter">0</span> 个
-        </span>
-        <button class="btn primary" id="btnUpdate">
-          <span class="spinner"></span>
-          <span class="label">更新技能</span>
-        </button>
-      </div>
-    </div>
-    <div class="panel-body">
-      <div class="tbl-wrap">
-        <table id="skillTable">
-          <thead>
-            <tr>
-              <th>名称</th>
-              <th>版本</th>
-              <th>描述</th>
-              <th>URL</th>
-            </tr>
-          </thead>
-          <tbody id="skillBody"></tbody>
-        </table>
-        <div class="empty" id="skillEmpty" style="display:none">暂无技能</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ 技能链管理 ============ -->
-  <section class="panel span-2">
-    <div class="panel-head">
-      <div class="panel-title">
-        <span class="icon" style="background:rgba(63,185,80,.15);color:#7ee787">C</span>
-        <span>技能链管理</span>
-      </div>
-      <div class="head-actions">
-        <span id="runSummary" style="font-size:12px;color:var(--text-dim)">运行中 0 / 共 0 条链</span>
-        <button class="btn sm" id="btnStartAll">
-          <span class="spinner"></span>
-          <span class="label">全部启动</span>
-        </button>
-        <button class="btn sm danger" id="btnStopAll">
-          <span class="spinner"></span>
-          <span class="label">全部停止</span>
-        </button>
-      </div>
-    </div>
-    <div class="panel-body">
-      <div id="chainList"></div>
-      <div class="empty" id="chainEmpty" style="display:none">暂无技能链</div>
-
-      <div class="divider"></div>
-
-      <div class="editor" id="editorBox">
-        <div class="editor-title">
-          <span id="editorTitle">新建技能链</span>
-          <span class="editor-hint">拖动节点可调整执行顺序 · 节点之间的箭头表示执行先后</span>
-        </div>
-        <div class="form-grid">
-          <div class="field">
-            <label for="chainName">链名称</label>
-            <input type="text" id="chainName" placeholder="例如 test">
-          </div>
-          <div class="field">
-            <label for="chainMode">模式</label>
-            <select id="chainMode">
-              <option value="once">once · 只跑一次</option>
-              <option value="while">while · 一直循环</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="chainInterval">轮间隔（毫秒，0 = 不等待，仅 while 生效）</label>
-            <input type="number" id="chainInterval" min="0" step="any" value="1000">
+  <main class="sheet">
+    <section id="view-run" class="view">
+      <div class="title-row">
+        <div class="title-main">
+          <h1 id="runTitle">运行</h1>
+          <div class="subline">
+            <span id="runPill" class="pill pill-neutral">空闲</span>
+            <span id="runMeta" class="small muted">读取中…</span>
           </div>
         </div>
-
-        <div class="field" style="margin-top:12px">
-          <label for="skillSelect">添加技能（追加到链尾）</label>
-          <div class="inline">
-            <select id="skillSelect"></select>
-            <button class="btn sm" id="btnAddSkill">添加</button>
-          </div>
-        </div>
-
-        <div class="editor-canvas">
-          <div class="editor-strip-wrap">
-            <div class="editor-strip" id="editorSkills"></div>
-          </div>
-        </div>
-        <div class="empty" id="editorEmpty" style="display:none">
-          链为空：请从上方选择技能后点击「添加」，或把已有节点拖到虚线区域
-        </div>
-
-        <div class="row-actions">
-          <button class="btn primary" id="btnSaveChain">
-            <span class="spinner"></span>
-            <span class="label">保存技能链</span>
-          </button>
-          <button class="btn" id="btnCancelChain">取消编辑</button>
-        </div>
+        <div class="title-actions" id="runActions"></div>
       </div>
-    </div>
-  </section>
 
-  <!-- ============ 内存写入 / 操作 ============ -->
-  <section class="panel span-2">
-    <div class="panel-head">
-      <div class="panel-title">
-        <span class="icon" style="background:rgba(210,153,34,.15);color:#e3b341">W</span>
-        <span>内存写入 / 操作</span>
-      </div>
-      <span style="font-size:12px;color:var(--text-dim)">写入值需为合法 JSON</span>
-    </div>
-    <div class="panel-body">
-      <div class="form-grid">
-        <div class="field">
-          <label for="setKey">键名</label>
-          <input type="text" id="setKey" placeholder="例如 skill.timeout">
+      <div class="kpi-strip" id="kpiStrip" aria-label="运行概览"></div>
+
+      <section class="panel live-panel" aria-labelledby="liveHeading">
+        <div class="panel-head">
+          <h2 id="liveHeading">当前运行</h2>
+          <span class="grow"></span>
+          <span id="liveMeta" class="small muted"></span>
         </div>
-        <div class="field" style="grid-column:1 / -1">
-          <label for="setValue">值（JSON：123 / "abc" / true / [1,2,3] / ["a","b"]）</label>
-          <textarea id="setValue" placeholder="123"></textarea>
+        <div id="liveBody"></div>
+      </section>
+
+      <div class="overview-grid">
+        <div class="left-col">
+          <section class="groups-panel" aria-labelledby="groupsHeading">
+            <div class="panel-head">
+              <h2 id="groupsHeading">Groups</h2>
+              <span id="groupsMeta" class="small muted"></span>
+              <span class="grow"></span>
+              <input id="newGroup" class="input input-sm" placeholder="新组名" aria-label="新组名">
+              <button class="btn btn-secondary btn-sm" onclick="createGroup()">新建组</button>
+            </div>
+            <div class="group-table" id="groupTable"></div>
+          </section>
+
+          <section class="panel memory-panel" aria-labelledby="memoryHeading">
+            <div class="panel-head">
+              <h2 id="memoryHeading">内存</h2>
+              <span id="memoryMeta" class="small muted"></span>
+            </div>
+            <div id="detailMemory"></div>
+          </section>
+        </div>
+
+        <aside class="panel detail-panel" aria-labelledby="detailHeading">
+          <div class="panel-head">
+            <h2 id="detailHeading">链详情</h2>
+            <span class="grow"></span>
+            <span id="detailMeta" class="small muted"></span>
+          </div>
+          <div id="detailBody"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-calib" class="view" hidden>
+      <div class="title-row">
+        <div class="title-main">
+          <h1>标定</h1>
+          <div class="subline"><span class="small muted">相机与手眼标定，结果写入 skills/config.yaml</span></div>
         </div>
       </div>
 
-      <div class="row-actions">
-        <button class="btn primary" id="btnSet"><span class="spinner"></span><span class="label">写入</span></button>
-        <button class="btn sm" id="btnSetString"><span class="spinner"></span><span class="label">写入字符串</span></button>
-        <button class="btn sm" id="btnSetNumber"><span class="spinner"></span><span class="label">写入数字</span></button>
-        <button class="btn sm" id="btnSetBool"><span class="spinner"></span><span class="label">写入布尔</span></button>
-        <button class="btn sm" id="btnSetArray"><span class="spinner"></span><span class="label">写入数组</span></button>
+      <div class="calib-grid">
+        <section class="panel calib-panel" aria-labelledby="camHeading">
+          <div class="panel-head">
+            <h2 id="camHeading">相机标定</h2>
+            <span class="grow"></span>
+            <span id="camPill" class="pill pill-neutral">未运行</span>
+          </div>
+          <div class="form-grid">
+            <label class="field full">图片路径<input id="c_path" class="input"></label>
+            <label class="field">列<input id="c_cols" class="input" type="number"></label>
+            <label class="field">行<input id="c_rows" class="input" type="number"></label>
+            <label class="field">圆心间距 (mm)<input id="c_dist" class="input" type="number"></label>
+            <label class="field">matrix 键名<input id="c_mat" class="input"></label>
+            <label class="field full">coeffs 键名<input id="c_coeff" class="input"></label>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-secondary" onclick="saveCalib()">保存配置</button>
+            <button class="btn btn-primary" onclick="startCalib()">开始标定</button>
+            <button class="btn btn-quiet" onclick="openCalibFolder()">打开文件夹</button>
+          </div>
+          <pre class="result mono" id="c_result">未运行</pre>
+        </section>
+
+        <section class="panel calib-panel" aria-labelledby="heHeading">
+          <div class="panel-head">
+            <h2 id="heHeading">手眼标定</h2>
+            <span class="grow"></span>
+            <span id="hePill" class="pill pill-neutral">未运行</span>
+          </div>
+          <div class="form-grid">
+            <label class="field full">图片路径<input id="h_path" class="input"></label>
+            <label class="field">列<input id="h_cols" class="input" type="number"></label>
+            <label class="field">行<input id="h_rows" class="input" type="number"></label>
+            <label class="field">圆心间距 (mm)<input id="h_dist" class="input" type="number"></label>
+            <label class="field">R_gimbal2imubody 键名<input id="h_r1" class="input"></label>
+            <label class="field">R_camera2gimbal 键名<input id="h_r2" class="input"></label>
+            <label class="field full">t_camera2gimbal 键名<input id="h_t" class="input"></label>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-secondary" onclick="saveHeadEye()">保存配置</button>
+            <button class="btn btn-primary" onclick="startHeadEye()">开始标定</button>
+            <button class="btn btn-quiet" onclick="openHeadEyeFolder()">打开文件夹</button>
+          </div>
+          <pre class="result mono" id="h_result">未运行</pre>
+        </section>
       </div>
-
-      <div class="divider"></div>
-
-      <div class="form-grid">
-        <div class="field">
-          <label for="delName">按键名删除（多个用英文逗号分隔）</label>
-          <div class="inline">
-            <input type="text" id="delName" placeholder="k1, k2">
-            <button class="btn sm danger" id="btnDelName"><span class="spinner"></span><span class="label">删除</span></button>
-          </div>
-        </div>
-        <div class="field">
-          <label for="delPrefix">按前缀删除</label>
-          <div class="inline">
-            <input type="text" id="delPrefix" placeholder="skill.">
-            <button class="btn sm danger" id="btnDelPrefix"><span class="spinner"></span><span class="label">删除</span></button>
-          </div>
-        </div>
-      </div>
-
-      <div class="result-text" id="setResult"></div>
-    </div>
-  </section>
-
-  <!-- ============ 标定（摄像头 + 手眼，Tab 切换，一键标定） ============ -->
-  <section class="panel span-2">
-    <div class="panel-head">
-      <div class="panel-title">
-        <span class="icon" style="background:rgba(79,156,249,.15);color:#4f9cf9">🎯</span>
-        <span>标定</span>
-      </div>
-      <div class="head-actions">
-        <!-- ⚡ 一键标定：自动执行摄像头标定 → 手眼标定 -->
-        <button class="btn sm primary" id="btnOneClickCalib"
-                title="一键完成：先执行摄像头标定，完成后自动执行手眼标定（顺序不可颠倒）">
-          <span class="spinner"></span>
-          <span class="label">⚡ 一键标定</span>
-        </button>
-        <div class="tabs" id="calibTabs">
-          <button class="tab active" data-tab="camera">
-            <span class="step">1</span>摄像头标定
-          </button>
-          <button class="tab" data-tab="headeye">
-            <span class="step">2</span>手眼标定
-          </button>
-        </div>
-        <!-- 两个状态徽标，随 Tab 切换显示 -->
-        <span id="calibStateBadge" class="calib-badge idle">未开始</span>
-        <span id="heStateBadge" class="calib-badge idle" style="display:none">未开始</span>
-      </div>
-    </div>
-    <div class="panel-body">
-
-      <!-- ===== 全局流程提示 ===== -->
-      <div class="calib-flow-tip">
-        <span class="flow-icon">!</span>
-        <div>
-          <div style="margin-bottom:4px">
-            <strong>标定顺序：先完成「摄像头标定」，再做「手眼标定」。</strong>
-          </div>
-          <div class="calib-flow-steps">
-            <span class="step-pill"><span class="num">1</span>摄像头标定 → 得到内参 <code>camera_matrix</code> 与畸变 <code>distort_coeffs</code></span>
-            <span class="arrow">→</span>
-            <span class="step-pill"><span class="num">2</span>手眼标定 → 依赖步骤 1 的内参，输出 <code>R_camera2gimbal</code> / <code>t_camera2gimbal</code></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- ===== Tab: 摄像头标定 ===== -->
-      <div class="tab-panel active" data-tab="camera">
-        <div class="calib-grid">
-          <div class="field">
-            <label for="calibPath">标定图片路径</label>
-            <input type="text" id="calibPath" placeholder="例如 calibrate/camera">
-          </div>
-          <div class="field">
-            <label for="calibCols">标定板列数</label>
-            <input type="number" id="calibCols" min="2" step="1" placeholder="例如 11">
-          </div>
-          <div class="field">
-            <label for="calibRows">标定板行数</label>
-            <input type="number" id="calibRows" min="2" step="1" placeholder="例如 4">
-          </div>
-          <div class="field">
-            <label for="calibDistance">圆心间距 / 方格边长 (mm)</label>
-            <input type="number" id="calibDistance" min="1" step="1" placeholder="例如 20">
-          </div>
-          <div class="field">
-            <label for="calibMatrixName">内参 matrix 键名</label>
-            <input type="text" id="calibMatrixName" placeholder="例如 camera_matrix">
-          </div>
-          <div class="field">
-            <label for="calibCoeffsName">畸变 coeffs 键名</label>
-            <input type="text" id="calibCoeffsName" placeholder="例如 distort_coeffs">
-          </div>
-          <div class="field">
-            <label for="calibCommonConfig">公共配置文件路径</label>
-            <input type="text" id="calibCommonConfig" placeholder="例如 config.yaml">
-          </div>
-        </div>
-
-        <div class="row-actions">
-          <button class="btn" id="btnCalibSave"><span class="spinner"></span><span class="label">保存配置</span></button>
-          <button class="btn primary" id="btnCalibStart"><span class="spinner"></span><span class="label">开始标定</span></button>
-          <button class="btn" id="btnCalibOpenFolder"><span class="spinner"></span><span class="label">打开文件夹</span></button>
-          <button class="btn" id="btnCalibRefresh"><span class="spinner"></span><span class="label">刷新配置</span></button>
-        </div>
-
-        <div class="calib-progress" id="calibProgress"></div>
-        <div class="calib-result" id="calibResult">尚未开始标定</div>
-      </div>
-
-      <!-- ===== Tab: 手眼标定 ===== -->
-      <div class="tab-panel" data-tab="headeye">
-
-        <!-- 手眼 Tab 专属提示 -->
-        <div class="calib-flow-tip" style="border-color:rgba(79,156,249,.4);background:rgba(79,156,249,.08);color:#b8d4ff;">
-          <span class="flow-icon" style="background:rgba(79,156,249,.22);color:#8fc7ff;">i</span>
-          <div>
-            <strong style="color:#cfe2ff;">前置条件：</strong>
-            手眼标定会读取公共配置中的 <code>camera_matrix</code> 和 <code>distort_coeffs</code>，
-            以及 <code>R_gimbal2imubody</code>。
-            <strong style="color:#ffe0a0;">请务必先完成「摄像头标定」并保存结果</strong>，否则标定将因缺少内参而失败。
-          </div>
-        </div>
-
-        <div class="calib-grid">
-          <div class="field">
-            <label for="hePath">标定图片路径（图片 + 同名 txt 四元数）</label>
-            <input type="text" id="hePath" placeholder="例如 calibrate/headeye">
-          </div>
-          <div class="field">
-            <label for="heCommonCfg">公共配置文件路径</label>
-            <input type="text" id="heCommonCfg" placeholder="例如 skills/config.yaml">
-          </div>
-          <div class="field">
-            <label for="heCols">标定板列数（圆心个数）</label>
-            <input type="number" id="heCols" min="2" step="1" placeholder="7">
-          </div>
-          <div class="field">
-            <label for="heRows">标定板行数（圆心个数）</label>
-            <input type="number" id="heRows" min="2" step="1" placeholder="7">
-          </div>
-          <div class="field">
-            <label for="heDistance">圆心间距 (mm)</label>
-            <input type="number" id="heDistance" min="1" step="1" placeholder="35">
-          </div>
-          <div class="field">
-            <label for="heMatrixName">内参 matrix 键名</label>
-            <input type="text" id="heMatrixName" placeholder="camera_matrix">
-          </div>
-          <div class="field">
-            <label for="heCoeffsName">畸变 coeffs 键名</label>
-            <input type="text" id="heCoeffsName" placeholder="distort_coeffs">
-          </div>
-          <div class="field">
-            <label for="heRGimbalName">R_gimbal2imubody 键名</label>
-            <input type="text" id="heRGimbalName" placeholder="R_gimbal2imubody">
-          </div>
-          <div class="field">
-            <label for="heRCameraName">R_camera2gimbal 键名</label>
-            <input type="text" id="heRCameraName" placeholder="R_camera2gimbal">
-          </div>
-          <div class="field">
-            <label for="heTCameraName">t_camera2gimbal 键名</label>
-            <input type="text" id="heTCameraName" placeholder="t_camera2gimbal">
-          </div>
-        </div>
-
-        <div class="row-actions">
-          <button class="btn" id="btnHeadEyeSave"><span class="spinner"></span><span class="label">保存配置</span></button>
-          <button class="btn primary" id="btnHeadEyeStart"><span class="spinner"></span><span class="label">开始标定</span></button>
-          <button class="btn" id="btnHeadEyeOpenFolder"><span class="spinner"></span><span class="label">打开文件夹</span></button>
-          <button class="btn" id="btnHeadEyeRefresh"><span class="spinner"></span><span class="label">刷新配置</span></button>
-        </div>
-
-        <div class="calib-progress" id="heProgress"></div>
-        <div class="calib-result" id="heResult">尚未开始标定</div>
-      </div>
-
-    </div>
-  </section>
-
-</main>
-
-<div id="toast"></div>
+    </section>
+  </main>
+</div>
 
 <script>
-// ============================================================
-// 配置：接口路径 + 轮询间隔
-// ============================================================
-const API_MEM_LIST      = "/api/GetMemory";
-const API_MEM_VALUES    = "/api/GetMemoryValues";
-const API_MEM_SET       = "/api/SetMemory";
-const API_MEM_DEL       = "/api/DelMemory";
-const API_SKILLS        = "/api/GetSkills";
-const API_SKILLS_UPDATE = "/api/UpdateSkills";
-const API_CHAIN_GET     = "/api/GetSkillChain";
-const API_CHAIN_UPDATE  = "/api/UpdateSkillChain";
-const API_CHAIN_START   = "/api/StartSkillChain";
-const API_CHAIN_STOP    = "/api/StopSkillChain";
-const API_RUN_STATUS    = "/api/GetRunStatus";
+const state = {
+  groups: [], skills: [],
+  selGroup: null, selList: null,
+  chain: [], chainDirty: false,
+  dragFrom: null, dragSkill: null, dragging: false,
+  memRun: [], memSel: [],
+  view: 'run',
+  lastFetch: null
+};
 
-const API_CALIB_GET         = "/api/GetCalibrateConfig";
-const API_CALIB_SET         = "/api/SetCalibrateConfig";
-const API_CALIB_START       = "/api/StartCalibrate";
-const API_CALIB_STATUS      = "/api/GetCalibrateStatus";
-const API_CALIB_OPEN_FOLDER = "/api/OpenCalibrateFolder";
-
-const API_HE_GET         = "/api/GetHeadEyeConfig";
-const API_HE_SET         = "/api/SetHeadEyeConfig";
-const API_HE_START       = "/api/StartHeadEye";
-const API_HE_STATUS      = "/api/GetHeadEyeStatus";
-const API_HE_OPEN_FOLDER = "/api/OpenHeadEyeFolder";
-
-const MEM_INTERVAL   = 500;
-const RUN_INTERVAL   = 1000;
-const CHAIN_INTERVAL = 3000;
-
-const MODE_LABEL = { once: "只跑一次", while: "一直循环" };
-
-// ============================================================
-// 元素引用
-// ============================================================
-const statusPill  = document.getElementById("statusPill");
-const statusText  = document.getElementById("statusText");
-
-const memBody     = document.getElementById("memBody");
-const memEmpty    = document.getElementById("memEmpty");
-const memCount    = document.getElementById("memCount");
-const memHint     = document.getElementById("memHint");
-
-const skillBody   = document.getElementById("skillBody");
-const skillEmpty  = document.getElementById("skillEmpty");
-const skillCount  = document.getElementById("skillCount");
-const btnUpdate   = document.getElementById("btnUpdate");
-
-const runSummary  = document.getElementById("runSummary");
-const chainList   = document.getElementById("chainList");
-const chainEmpty  = document.getElementById("chainEmpty");
-const btnStartAll = document.getElementById("btnStartAll");
-const btnStopAll  = document.getElementById("btnStopAll");
-
-const editorBox       = document.getElementById("editorBox");
-const editorTitle     = document.getElementById("editorTitle");
-const chainNameEl     = document.getElementById("chainName");
-const chainModeEl     = document.getElementById("chainMode");
-const chainIntervalEl = document.getElementById("chainInterval");
-const skillSelect     = document.getElementById("skillSelect");
-const btnAddSkill     = document.getElementById("btnAddSkill");
-const editorSkills    = document.getElementById("editorSkills");
-const editorEmpty     = document.getElementById("editorEmpty");
-const btnSaveChain    = document.getElementById("btnSaveChain");
-const btnCancelChain  = document.getElementById("btnCancelChain");
-
-const setKeyEl    = document.getElementById("setKey");
-const setValueEl  = document.getElementById("setValue");
-const btnSet      = document.getElementById("btnSet");
-const btnSetString= document.getElementById("btnSetString");
-const btnSetNumber= document.getElementById("btnSetNumber");
-const btnSetBool  = document.getElementById("btnSetBool");
-const btnSetArray = document.getElementById("btnSetArray");
-const delNameEl   = document.getElementById("delName");
-const btnDelName  = document.getElementById("btnDelName");
-const delPrefixEl = document.getElementById("delPrefix");
-const btnDelPrefix= document.getElementById("btnDelPrefix");
-const setResultEl = document.getElementById("setResult");
-
-// 标定 Tab + 一键标定
-const calibTabsEl      = document.getElementById("calibTabs");
-const calibTabPanels   = document.querySelectorAll(".tab-panel");
-const btnOneClickCalib = document.getElementById("btnOneClickCalib");
-
-const calibPathEl       = document.getElementById("calibPath");
-const calibColsEl       = document.getElementById("calibCols");
-const calibRowsEl       = document.getElementById("calibRows");
-const calibDistanceEl   = document.getElementById("calibDistance");
-const calibMatrixNameEl = document.getElementById("calibMatrixName");
-const calibCoeffsNameEl = document.getElementById("calibCoeffsName");
-const calibCommonCfgEl  = document.getElementById("calibCommonConfig");
-
-const btnCalibSave      = document.getElementById("btnCalibSave");
-const btnCalibStart     = document.getElementById("btnCalibStart");
-const btnCalibOpenFolder= document.getElementById("btnCalibOpenFolder");
-const btnCalibRefresh   = document.getElementById("btnCalibRefresh");
-const calibStateBadge   = document.getElementById("calibStateBadge");
-const calibProgress     = document.getElementById("calibProgress");
-const calibResultEl     = document.getElementById("calibResult");
-
-const hePathEl         = document.getElementById("hePath");
-const heCommonCfgEl    = document.getElementById("heCommonCfg");
-const heColsEl         = document.getElementById("heCols");
-const heRowsEl         = document.getElementById("heRows");
-const heDistanceEl     = document.getElementById("heDistance");
-const heMatrixNameEl   = document.getElementById("heMatrixName");
-const heCoeffsNameEl   = document.getElementById("heCoeffsName");
-const heRGimbalNameEl  = document.getElementById("heRGimbalName");
-const heRCameraNameEl  = document.getElementById("heRCameraName");
-const heTCameraNameEl  = document.getElementById("heTCameraName");
-
-const btnHeadEyeSave       = document.getElementById("btnHeadEyeSave");
-const btnHeadEyeStart      = document.getElementById("btnHeadEyeStart");
-const btnHeadEyeOpenFolder = document.getElementById("btnHeadEyeOpenFolder");
-const btnHeadEyeRefresh    = document.getElementById("btnHeadEyeRefresh");
-const heStateBadge         = document.getElementById("heStateBadge");
-const heProgress           = document.getElementById("heProgress");
-const heResultEl           = document.getElementById("heResult");
-
-// ============================================================
-// 工具函数
-// ============================================================
-function esc(s) {
-  return String(s)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+function esc(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
-function setStatus(text, kind) {
-  statusText.textContent = text;
-  statusPill.className = "status-pill" + (kind ? " " + kind : "");
+function toast(text, kind){
+  const el = document.getElementById('msg');
+  el.textContent = text || '';
+  el.className = 'small ' + (kind || '');
+  if (text) setTimeout(() => { if (el.textContent === text) { el.textContent = ''; el.className = 'small'; } }, 4000);
 }
 
-function toast(msg, kind = "ok") {
-  const box = document.getElementById("toast");
+async function api(path, body){
+  try{
+    const r = await fetch(path, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body || {})
+    });
+    let data = {};
+    try { data = await r.json(); } catch(e){}
+    return { ok: r.ok, status: r.status, data };
+  }catch(e){
+    return { ok:false, status:0, data:{ message:String(e) } };
+  }
+}
+
+async function act(path, body, okMsg){
+  const res = await api(path, body);
+  if (res.ok){ toast(okMsg || '操作成功', 'ok'); await refresh(); }
+  else toast((res.data && res.data.message) || ('请求失败 HTTP ' + res.status), 'err');
+  return res;
+}
+
+function runningGroup(){ return state.groups.find(g => g.running) || null; }
+function groupOf(){ return state.groups.find(g => g.name === state.selGroup) || null; }
+function listOf(){ const g = groupOf(); return g ? (g.lists.find(l => l.name === state.selList) || null) : null; }
+
+function syncChain(){
+  const l = listOf();
+  state.chain = l ? [...l.skills] : [];
+  state.chainDirty = false;
+}
+
+function ensureSelection(){
+  if (!state.selGroup || !state.groups.find(g => g.name === state.selGroup)){
+    const run = runningGroup();
+    state.selGroup = run ? run.name : (state.groups[0] ? state.groups[0].name : null);
+    state.selList = null;
+  }
+  const g = groupOf();
+  if (!g){ state.selList = null; return; }
+  if (!state.selList || !g.lists.find(l => l.name === state.selList)){
+    const run = g.lists.find(l => l.running);
+    state.selList = run ? run.name : (g.lists[0] ? g.lists[0].name : null);
+  }
+  if (!state.chainDirty) syncChain();
+}
+
+async function fetchData(){
+  const [g, s] = await Promise.all([api('/api/GetGroups'), api('/api/GetSkills')]);
+  if (g.ok && Array.isArray(g.data)) state.groups = g.data;
+  if (s.ok && Array.isArray(s.data)) state.skills = s.data;
+  state.lastFetch = new Date();
+}
+
+function renderFreshness(){
+  const el = document.getElementById('freshness');
+  const d = state.lastFetch;
+  const t = d ? [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2,'0')).join(':') : '--:--:--';
+  el.textContent = '更新于 ' + t;
+  document.getElementById('httpLabel').textContent = location.host || 'HTTP';
+}
+
+function renderTitle(){
+  const run = runningGroup();
+  const total = state.groups.reduce((n,g) => n + g.lists.length, 0);
+  const active = state.groups.reduce((n,g) => n + g.lists.filter(l => l.running).length, 0);
+  const errors = state.groups.reduce((n,g) => n + g.lists.filter(l => l.error).length, 0);
+
+  document.getElementById('runTitle').textContent = run ? run.name : '运行';
+  const pill = document.getElementById('runPill');
+  pill.className = 'pill ' + (run ? 'pill-positive' : 'pill-neutral');
+  pill.textContent = run ? '运行中' : '空闲';
+  document.getElementById('runMeta').textContent = run
+    ? active + '/' + total + ' 条链在跑 · ' + errors + ' 个错误'
+    : '同一时刻只允许一个 group 运行';
+
+  const actions = document.getElementById('runActions');
+  if (run){
+    actions.innerHTML = '<button class="btn btn-secondary" onclick="stopGroup()">停止整组</button>';
+  }else{
+    const g = groupOf();
+    actions.innerHTML = g
+      ? '<button class="btn btn-primary" onclick="startGroup()">启动 ' + esc(g.name) + '</button>'
+      : '';
+  }
+}
+
+function renderKpis(){
+  const run = runningGroup();
+  const total = state.groups.reduce((n,g) => n + g.lists.length, 0);
+  const active = state.groups.reduce((n,g) => n + g.lists.filter(l => l.running).length, 0);
+  const errors = state.groups.reduce((n,g) => n + g.lists.filter(l => l.error).length, 0);
+  const errGroup = state.groups.find(g => g.lists.some(l => l.error));
+  const memCount = run ? state.memRun.length : state.memSel.length;
+
+  const cells = [
+    { label:'运行中链', value: active + '/' + total, sub: run ? run.name + ' 在运行' : '无 group 运行', lead:true, bar: total ? Math.round(active / total * 100) : 0 },
+    { label:'组', value: state.groups.length, sub: errors ? errors + ' 个错误' : '无错误' },
+    { label:'内存键', value: memCount, sub: run ? run.name : (state.selGroup || '—') },
+    { label:'错误', value: errors, sub: errGroup ? '有链启动失败' : '无', negative: errors > 0 }
+  ];
+
+  document.getElementById('kpiStrip').innerHTML = cells.map(c => `
+    <div class="kpi ${c.lead ? 'lead' : ''} ${c.negative ? 'negative' : ''}">
+      <div class="kpi-label">${esc(c.label)}</div>
+      <div class="kpi-value">${esc(c.value)}</div>
+      ${c.bar != null ? `<div class="kpi-bar" aria-hidden="true"><span style="width:${c.bar}%"></span></div>` : ''}
+      <div class="kpi-sub">${esc(c.sub)}</div>
+    </div>`).join('');
+}
+
+function listStatus(l){
+  if (l.running) return { text:'运行中', pill:'pill-positive', dot:'on' };
+  if (l.error)   return { text:'启动失败', pill:'pill-negative', dot:'err' };
+  return { text:'已停止', pill:'pill-neutral', dot:'' };
+}
+
+function renderLive(){
+  const run = runningGroup();
+  const meta = document.getElementById('liveMeta');
+  const body = document.getElementById('liveBody');
+
+  if (!run){
+    meta.textContent = '';
+    body.innerHTML = `
+      <div class="empty">
+        <h3>当前没有 group 在运行</h3>
+        <p>同一时刻只允许一个 group 运行。从下方 Groups 启动一个组。</p>
+      </div>`;
+    return;
+  }
+
+  const active = run.lists.filter(l => l.running).length;
+  meta.textContent = run.name + ' · ' + active + '/' + run.lists.length + ' 条链';
+
+  body.innerHTML = '<div class="live-stack">' + run.lists.map(l => {
+    const st = listStatus(l);
+    return `
+      <div class="live-row" data-group="${esc(run.name)}" data-list="${esc(l.name)}">
+        <span class="dot ${st.dot}"></span>
+        <div class="live-name">
+          <b>${esc(l.name)}</b>
+          <span class="meta mono">${esc(l.mode)} · ${l.interval}ms · ${l.skills.length} skill</span>
+        </div>
+        <span class="pill ${st.pill}">${st.text}</span>
+        <div class="row-actions">
+          ${l.running
+            ? '<button class="btn btn-quiet btn-sm" onclick="stopList(\'' + esc(run.name) + '\',\'' + esc(l.name) + '\')">停止</button>'
+            : '<button class="btn btn-quiet btn-sm" onclick="startList(\'' + esc(run.name) + '\',\'' + esc(l.name) + '\')">启动</button>'}
+        </div>
+      </div>
+      ${l.error ? `<details class="error-details"><summary>错误详情</summary><pre>${esc(l.error)}</pre></details>` : ''}`;
+  }).join('') + '</div>';
+}
+
+function renderGroups(){
+  const root = document.getElementById('groupTable');
+  const meta = document.getElementById('groupsMeta');
+  meta.textContent = state.groups.length + ' 个组 · ' + state.groups.filter(g => g.running).length + ' 个运行中';
+
+  if (!state.groups.length){
+    root.innerHTML = '<div class="empty"><h3>还没有 group</h3><p>用右上角新建一个组。</p></div>';
+    return;
+  }
+
+  const head = `
+    <div class="group-head-row">
+      <span>组 / 链</span><span class="num">链</span><span class="num">运行</span><span class="num">错误</span><span></span>
+    </div>`;
+
+  const rows = state.groups.map(g => {
+    const errors = g.lists.filter(l => l.error).length;
+    const active = g.lists.filter(l => l.running).length;
+
+    const groupRow = `
+      <div class="group-row ${state.selGroup === g.name ? 'active' : ''}" data-group="${esc(g.name)}">
+        <div class="col-name">
+          <div class="group-name">${esc(g.name)}</div>
+          <div class="group-sub">${g.lists.length} 条链 · ${errors ? errors + ' 个错误' : '无错误'}</div>
+        </div>
+        <div class="num col-chains">${g.lists.length}</div>
+        <div class="num col-run"><span class="dot ${active ? 'on' : ''}"></span>${active}/${g.lists.length}</div>
+        <div class="num col-err ${errors ? 'negative' : ''}">${errors || '—'}</div>
+        <div class="row-actions col-actions">
+          <button class="btn btn-quiet btn-sm" data-act="startGroup" data-g="${esc(g.name)}">启动</button>
+          <button class="btn btn-quiet btn-sm" data-act="stopGroup" data-g="${esc(g.name)}">停止</button>
+          <button class="btn btn-danger btn-sm" data-act="delGroup" data-g="${esc(g.name)}">删除</button>
+        </div>
+      </div>`;
+
+    const listRows = g.lists.map(l => {
+      const st = listStatus(l);
+      return `
+        <div class="list-sub ${state.selGroup === g.name && state.selList === l.name ? 'active' : ''}"
+             data-group="${esc(g.name)}" data-list="${esc(l.name)}">
+          <span class="dot ${st.dot}"></span>
+          <div class="list-main">
+            <span class="list-name">${esc(l.name)}</span>
+            <span class="list-meta mono">${esc(l.mode)} · ${l.interval}ms · ${l.skills.length} skill</span>
+          </div>
+          <span class="pill ${st.pill}">${st.text}</span>
+          <div class="row-actions">
+            ${l.running
+              ? `<button class="btn btn-quiet btn-sm" data-act="stopList" data-g="${esc(g.name)}" data-l="${esc(l.name)}">停止</button>`
+              : `<button class="btn btn-quiet btn-sm" data-act="startList" data-g="${esc(g.name)}" data-l="${esc(l.name)}">启动</button>`}
+          </div>
+        </div>`;
+    }).join('');
+
+    const addRow = state.selGroup === g.name
+      ? `<div class="list-add">
+           <input id="newList" class="input input-sm" placeholder="新链名" aria-label="新链名">
+           <button class="btn btn-secondary btn-sm" onclick="createList()">新建链</button>
+         </div>`
+      : '';
+
+    return groupRow + listRows + addRow;
+  }).join('');
+
+  root.innerHTML = head + rows;
+}
+
+function memoryItems(){
+  const g = groupOf();
+  if (!g) return [];
+  const run = runningGroup();
+  if (run && run.name === g.name) return state.memRun;
+  return state.memSel;
+}
+
+function renderDetailMemory(){
+  const box = document.getElementById('detailMemory');
   if (!box) return;
-  const el = document.createElement("div");
-  el.className = "toast " + kind;
-  const dot = document.createElement("span");
-  dot.className = "dot";
-  const txt = document.createElement("span");
-  txt.textContent = String(msg);
-  el.append(dot, txt);
-  box.appendChild(el);
-  setTimeout(() => {
-    el.classList.add("out");
-    setTimeout(() => el.remove(), 320);
-  }, 2600);
-}
-
-function setCount(el, value) {
-  if (el.textContent === String(value)) return;
-  el.textContent = value;
-  el.classList.remove("tick");
-  void el.offsetWidth;
-  el.classList.add("tick");
-}
-
-function truncate(s, n) {
-  const str = String(s);
-  return str.length > n ? str.slice(0, n) + "…" : str;
-}
-
-function valueToText(v) {
-  if (v === undefined) return "-";
-  if (v === null) return "null";
-  const t = typeof v;
-  if (t === "string") return v;
-  if (t === "number" || t === "boolean") return String(v);
-  try { return JSON.stringify(v); } catch (e) { return String(v); }
-}
-
-function toStrValue(raw) {
-  const t = String(raw).trim();
-  if (t.length >= 2 && t.startsWith('"') && t.endsWith('"')) {
-    try {
-      const p = JSON.parse(t);
-      if (typeof p === "string") return p;
-    } catch (e) { }
+  const g = groupOf();
+  const meta = document.getElementById('memoryMeta');
+  if (meta) meta.textContent = g ? g.name : '';
+  const items = memoryItems();
+  if (!items.length){
+    box.innerHTML = '<div class="small muted">该 group 内存为空</div>';
+    return;
   }
-  return t;
+  box.innerHTML = `
+    <div class="table-wrap">
+      <table class="mem">
+        <thead><tr><th>名称</th><th>类型</th><th class="num">大小</th></tr></thead>
+        <tbody>${items.map(it => `
+          <tr><td class="key" title="${esc(it.name)}">${esc(it.name)}</td>
+              <td class="type" title="${esc(it.type)}">${esc(it.type)}</td>
+              <td class="num">${esc(it.size)} B</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
 }
 
-function toNumValue(raw) {
-  const t = String(raw).trim();
-  if (t === "") throw new Error("值不能为空");
-  try {
-    const p = JSON.parse(t);
-    if (typeof p === "number" && Number.isFinite(p)) return p;
-  } catch (e) { }
-  const n = Number(t);
-  if (!Number.isFinite(n)) throw new Error("不是合法数字：" + t);
-  return n;
-}
-
-function toBoolValue(raw) {
-  const t = String(raw).trim().toLowerCase();
-  if (["true", "1", "yes", "on", "是"].includes(t)) return true;
-  if (["false", "0", "no", "off", "否"].includes(t)) return false;
-  throw new Error("布尔值请输入 true / false");
-}
-
-function toArrValue(raw) {
-  const t = String(raw).trim();
-  if (t === "") throw new Error("数组不能为空");
-  try {
-    const p = JSON.parse(t);
-    if (Array.isArray(p)) return p;
-  } catch (e) { }
-  return t.split(",")
-    .map(s => s.trim())
-    .filter(s => s !== "")
-    .map(s => {
-      try {
-        const p = JSON.parse(s);
-        return (typeof p === "object" && p !== null) ? s : p;
-      } catch (e) { return s; }
-    });
-}
-
-async function readBody(res) {
-  try { return await res.json(); } catch (e) { return null; }
-}
-
-async function apiGet(path) {
-  const res = await fetch(path, { cache: "no-store" });
-  const data = await readBody(res);
-  if (!res.ok) {
-    const err = new Error((data && data.message) || ("HTTP " + res.status));
-    err.status = res.status;
-    err.data = data;
-    throw err;
+function updateDetailPill(){
+  const l = listOf();
+  const pill = document.querySelector('#detailBody .detail-pill');
+  if (pill && l){
+    const st = listStatus(l);
+    pill.className = 'pill detail-pill ' + st.pill;
+    pill.textContent = st.text;
   }
-  return data;
 }
 
-async function apiPost(path, body) {
-  const res = await fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
-  });
-  const data = await readBody(res);
-  if (!res.ok) {
-    const err = new Error((data && data.message) || ("HTTP " + res.status));
-    err.status = res.status;
-    err.data = data;
-    throw err;
+function renderDetail(){
+  const body = document.getElementById('detailBody');
+  const meta = document.getElementById('detailMeta');
+  const g = groupOf();
+
+  if (!g || !state.selList){
+    meta.textContent = '';
+    body.innerHTML = '<div class="empty"><h3>选择一条链</h3><p>在 Groups 里点一个组，或从“当前运行”里点一条链。</p></div>';
+    renderDetailMemory();
+    return;
   }
-  return data;
-}
 
-function assertOk(data, fallbackMsg) {
-  if (data && data.status === "error") {
-    throw new Error(data.message || fallbackMsg || "操作失败");
+  const l = g.lists.find(x => x.name === state.selList);
+  if (!l){
+    body.innerHTML = '<div class="empty"><h3>链不存在</h3></div>';
+    return;
   }
-  return data;
+
+  meta.textContent = g.name;
+  const st = listStatus(l);
+  const locked = l.running;
+
+  body.innerHTML = `
+    <div class="detail-head">
+      <span class="detail-name" title="${esc(l.name)}">${esc(l.name)}</span>
+      <span class="pill detail-pill ${st.pill}">${st.text}</span>
+    </div>
+    <div class="kv">
+      <span class="kv-label">模式</span>
+      <select id="selMode" class="input" ${locked ? 'disabled' : ''}>
+        <option value="once" ${l.mode === 'once' ? 'selected' : ''}>once（跑一次）</option>
+        <option value="loop" ${l.mode === 'loop' ? 'selected' : ''}>loop（循环）</option>
+      </select>
+    </div>
+    <div class="kv">
+      <span class="kv-label">间隔</span>
+      <input id="selInterval" class="input" type="number" min="0" value="${l.interval}" ${locked ? 'disabled' : ''}>
+      <span class="small muted">ms</span>
+    </div>
+    <div class="row-actions">
+      <button class="btn btn-secondary btn-sm" onclick="saveListSettings()" ${locked ? 'disabled' : ''}>保存设置</button>
+    </div>
+    ${locked ? '<p class="small muted" style="margin-top:8px">运行中不可修改模式、间隔和链。</p>' : ''}
+
+    <div class="section-label">执行链</div>
+    <ol class="chain" id="chainList">
+      ${state.chain.map((name, i) => `
+        <li class="chain-step" draggable="${locked ? 'false' : 'true'}" data-index="${i}">
+          <span class="step-no">${i + 1}</span>
+          <svg class="grip" viewBox="0 0 10 16" aria-hidden="true">
+            <circle cx="3" cy="3" r="1.1" fill="currentColor"/><circle cx="7" cy="3" r="1.1" fill="currentColor"/>
+            <circle cx="3" cy="8" r="1.1" fill="currentColor"/><circle cx="7" cy="8" r="1.1" fill="currentColor"/>
+            <circle cx="3" cy="13" r="1.1" fill="currentColor"/><circle cx="7" cy="13" r="1.1" fill="currentColor"/>
+          </svg>
+          <span class="step-name">${esc(name)}</span>
+          ${locked ? '' : `<button class="icon-btn" data-rm="${i}" aria-label="移除 ${esc(name)}">
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+              <path d="M1 1l8 8M9 1L1 9" stroke="currentColor" stroke-width="1.4"/>
+            </svg></button>`}
+        </li>`).join('')}
+    </ol>
+    ${state.chain.length ? '' : '<p class="small muted">链为空，从下面添加 skill。</p>'}
+
+    ${locked ? '' : `
+    <div class="pool">
+      ${state.skills.filter(s => !state.chain.includes(s.name)).map(s => {
+        const used = g.lists.filter(x => x.name !== l.name && x.skills.includes(s.name)).map(x => x.name);
+        const lockedSkill = used.length > 0;
+        return `<button class="pool-item ${lockedSkill ? 'locked' : ''}" data-skill="${esc(s.name)}" ${lockedSkill ? 'disabled' : ''}>
+          <span>${esc(s.name)}</span>
+          <span class="sub">${lockedSkill ? '已被 ' + esc(used.join(',')) + ' 使用' : '添加'}</span>
+        </button>`;
+      }).join('') || '<div class="small muted">没有可添加的 skill</div>'}
+    </div>
+    <div class="row-actions">
+      <button class="btn btn-secondary btn-sm" onclick="saveSkills()" ${state.chainDirty ? '' : 'disabled'}>保存链</button>
+      <button class="btn btn-quiet btn-sm" onclick="clearChain()">清空</button>
+    </div>`}
+
+    <div class="row-actions" style="margin-top:16px">
+      ${l.running
+        ? '<button class="btn btn-secondary" onclick="stopList(\'' + esc(g.name) + '\',\'' + esc(l.name) + '\')">停止</button>'
+        : '<button class="btn btn-primary" onclick="startList(\'' + esc(g.name) + '\',\'' + esc(l.name) + '\')">启动</button>'}
+      <button class="btn btn-danger" onclick="deleteSelList()">删除链</button>
+    </div>`;
+
+  renderDetailMemory();
 }
 
-async function withLoading(btn, fn) {
-  if (!btn) return;
-  if (btn.classList.contains("loading")) return;
-  btn.classList.add("loading");
-  try {
-    await fn();
-  } catch (e) {
-    toast(String((e && e.message) || e), "err");
+function renderAll(){
+  renderTitle();
+  renderKpis();
+  renderLive();
+  renderGroups();
+  renderDetail();
+  renderFreshness();
+}
+
+async function refresh(){
+  await fetchData();
+  ensureSelection();
+  lastSig = JSON.stringify(state.groups);
+  renderAll();
+  await loadSelMemory();
+}
+
+async function loadSelMemory(){
+  const g = groupOf();
+  if (!g){ state.memSel = []; renderDetailMemory(); return; }
+  const res = await api('/api/GetGroupMemory', { group: g.name });
+  if (res.ok && Array.isArray(res.data)){
+    state.memSel = res.data;
+    renderDetailMemory();
+    renderKpis();
+  }
+}
+
+async function createGroup(){
+  const name = document.getElementById('newGroup').value.trim();
+  if (!name) return toast('请输入组名', 'err');
+  await act('/api/CreateGroup', { name }, '已创建组');
+  document.getElementById('newGroup').value = '';
+}
+
+async function createList(){
+  const input = document.getElementById('newList');
+  const name = input ? input.value.trim() : '';
+  if (!name) return toast('请输入链名', 'err');
+
+  const group = state.selGroup;
+  const res = await act('/api/AddList', { group, name }, '已新建链');
+  if (res.ok){
+    state.selGroup = group;
+    state.selList = name;
+    syncChain();
+    renderAll();
+    await loadSelMemory();
+  }
+}
+
+function startGroup(){ const g = groupOf(); if (g) act('/api/StartGroup', { group: g.name }, '整组已启动'); }
+function stopGroup(){ const g = runningGroup(); if (g) act('/api/StopGroup', { group: g.name }, '整组已停止'); }
+function startList(group, list){ act('/api/StartList', { group, list }, '已启动'); }
+function stopList(group, list){ act('/api/StopList', { group, list }, '已停止'); }
+
+async function deleteGroup(name){
+  if (!confirm('确定删除组 ' + name + '？')) return;
+  await act('/api/DeleteGroup', { name }, '组已删除');
+}
+
+async function deleteSelList(){
+  if (!confirm('确定删除链 ' + state.selList + '？')) return;
+  await act('/api/DeleteList', { group: state.selGroup, list: state.selList }, '链已删除');
+}
+
+async function saveListSettings(){
+  const mode = document.getElementById('selMode').value;
+  const interval = parseInt(document.getElementById('selInterval').value, 10);
+  await act('/api/SetListMode', { group: state.selGroup, list: state.selList, mode }, '模式已保存');
+  await act('/api/SetListInterval', { group: state.selGroup, list: state.selList, interval: isNaN(interval) ? 0 : interval }, '间隔已保存');
+}
+
+function addSkill(name){
+  if (state.chain.includes(name)) return;
+  state.chain.push(name);
+  state.chainDirty = true;
+  renderDetail();
+}
+
+function removeSkill(i){
+  if (i < 0 || i >= state.chain.length) return;
+  state.chain.splice(i, 1);
+  state.chainDirty = true;
+  renderDetail();
+}
+
+function clearChain(){
+  state.chain = [];
+  state.chainDirty = true;
+  renderDetail();
+}
+
+async function saveSkills(){
+  await act('/api/SetListSkills', { group: state.selGroup, list: state.selList, skills: state.chain }, '链已保存');
+  state.chainDirty = false;
+}
+
+/* ---------------- 事件委托 ---------------- */
+
+document.getElementById('groupTable').addEventListener('click', e => {
+  const actBtn = e.target.closest('button[data-act]');
+  if (actBtn){
+    e.stopPropagation();
+    const a = actBtn.dataset.act, g = actBtn.dataset.g, l = actBtn.dataset.l;
+    if (a === 'startGroup') act('/api/StartGroup', { group:g }, '整组已启动');
+    if (a === 'stopGroup')  act('/api/StopGroup',  { group:g }, '整组已停止');
+    if (a === 'delGroup')   deleteGroup(g);
+    if (a === 'startList')  act('/api/StartList', { group:g, list:l }, '已启动');
+    if (a === 'stopList')   act('/api/StopList',  { group:g, list:l }, '已停止');
+    return;
+  }
+  const sub = e.target.closest('.list-sub');
+  if (sub){
+    state.selGroup = sub.dataset.group;
+    state.selList = sub.dataset.list;
+    syncChain();
+    renderGroups(); renderDetail(); loadSelMemory();
+    return;
+  }
+  const row = e.target.closest('.group-row');
+  if (row){
+    state.selGroup = row.dataset.group;
+    state.selList = null;
+    ensureSelection();
+    renderGroups(); renderDetail(); loadSelMemory();
+  }
+});
+
+document.getElementById('liveBody').addEventListener('click', e => {
+  if (e.target.closest('button') || e.target.closest('summary')) return;
+  const row = e.target.closest('.live-row');
+  if (!row || !row.dataset.list) return;
+  state.selGroup = row.dataset.group;
+  state.selList = row.dataset.list;
+  syncChain();
+  renderGroups(); renderDetail(); loadSelMemory();
+});
+
+const detailBody = document.getElementById('detailBody');
+
+detailBody.addEventListener('click', e => {
+  const rm = e.target.closest('[data-rm]');
+  if (rm){ removeSkill(Number(rm.dataset.rm)); return; }
+  const pool = e.target.closest('.pool-item');
+  if (pool && !pool.disabled){ addSkill(pool.dataset.skill); }
+});
+
+detailBody.addEventListener('dragstart', e => {
+  state.dragging = true;
+  const step = e.target.closest('.chain-step');
+  if (step){
+    state.dragFrom = Number(step.dataset.index);
+    state.dragSkill = null;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', 'chain');
+    step.classList.add('dragging');
+  }
+});
+
+detailBody.addEventListener('dragend', () => {
+  state.dragging = false;
+  state.dragFrom = null;
+  state.dragSkill = null;
+  document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
+  document.querySelectorAll('.drop-before,.drop-after').forEach(el => el.classList.remove('drop-before','drop-after'));
+});
+
+detailBody.addEventListener('dragover', e => {
+  const chain = e.target.closest('#chainList');
+  if (!chain) return;
+  e.preventDefault();
+  document.querySelectorAll('.chain-step.drop-before,.chain-step.drop-after')
+    .forEach(el => el.classList.remove('drop-before','drop-after'));
+  const step = e.target.closest('.chain-step');
+  if (step){
+    const r = step.getBoundingClientRect();
+    step.classList.add(e.clientY > r.top + r.height / 2 ? 'drop-after' : 'drop-before');
+  }
+});
+
+detailBody.addEventListener('drop', e => {
+  const chain = e.target.closest('#chainList');
+  if (!chain) return;
+  e.preventDefault();
+  const step = e.target.closest('.chain-step');
+  let idx = state.chain.length;
+  if (step){
+    const r = step.getBoundingClientRect();
+    idx = Number(step.dataset.index) + (e.clientY > r.top + r.height / 2 ? 1 : 0);
+  }
+  if (state.dragFrom != null){
+    const from = state.dragFrom;
+    const [moved] = state.chain.splice(from, 1);
+    if (from < idx) idx--;
+    idx = Math.max(0, Math.min(idx, state.chain.length));
+    state.chain.splice(idx, 0, moved);
+    state.chainDirty = true;
+  }
+  state.dragFrom = null;
+  renderDetail();
+});
+
+/* ---------------- 视图切换 ---------------- */
+
+function showView(view){
+  state.view = view;
+  document.getElementById('view-run').hidden = view !== 'run';
+  document.getElementById('view-calib').hidden = view !== 'calib';
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
+  document.getElementById('crumbView').textContent = view === 'run' ? '运行' : '标定';
+  if (view === 'calib') loadCalibConfigs();
+}
+
+document.querySelectorAll('.nav-item').forEach(el => {
+  el.addEventListener('click', () => showView(el.dataset.view));
+});
+
+/* ---------------- 状态自动刷新 ---------------- */
+
+let lastSig = '';
+let statusBusy = false;
+let memBusy = false;
+
+async function refreshStatusLoop(){
+  if (statusBusy) return;
+  statusBusy = true;
+  try{
+    const res = await api('/api/GetGroups');
+    if (res.ok && Array.isArray(res.data)){
+      const sig = JSON.stringify(res.data);
+      if (sig !== lastSig){
+        lastSig = sig;
+        state.groups = res.data;
+        state.lastFetch = new Date();
+        const prev = state.selGroup + '|' + state.selList;
+        ensureSelection();
+        renderTitle(); renderKpis(); renderLive(); renderGroups();
+        if ((state.selGroup + '|' + state.selList) !== prev) renderDetail();
+        else updateDetailPill();
+        renderFreshness();
+      }
+    }
   } finally {
-    btn.classList.remove("loading");
+    statusBusy = false;
   }
 }
 
-// ============================================================
-// 标定 Tab 切换
-// ============================================================
-function switchCalibTab(name) {
-  if (calibTabsEl) {
-    calibTabsEl.querySelectorAll(".tab").forEach(t => {
-      t.classList.toggle("active", t.dataset.tab === name);
-    });
-  }
-  calibTabPanels.forEach(p => {
-    p.classList.toggle("active", p.dataset.tab === name);
-  });
-  // 徽标也跟着切
-  const isCamera = (name === "camera");
-  if (calibStateBadge) calibStateBadge.style.display = isCamera ? "" : "none";
-  if (heStateBadge)    heStateBadge.style.display    = isCamera ? "none" : "";
-}
-
-if (calibTabsEl) {
-  calibTabsEl.addEventListener("click", (e) => {
-    const tab = e.target.closest(".tab");
-    if (!tab) return;
-    switchCalibTab(tab.dataset.tab);
-  });
-}
-
-// ============================================================
-// 面板一：内存实时监控
-// ============================================================
-let memRowSig    = "";
-let memValEls    = [];
-let memSizeEls   = [];
-let memKnownNames = new Set();
-let memDegraded  = false;
-
-function canPoll() { return !document.hidden; }
-
-function setValCell(el, v) {
-  if (!el) return;
-  const full = (v === undefined) ? "-" : valueToText(v);
-  el.textContent = truncate(full, 120);
-  el.title = full;
-}
-
-function renderMemory(list, degraded) {
-  if (!Array.isArray(list)) return;
-
-  setCount(memCount, list.length);
-
-  const rowSig = list
-    .map(x => `${(x && x.name)}|${(x && x.type)}`)
-    .join(";");
-
-  if (rowSig === memRowSig) {
-    for (let i = 0; i < list.length; i++) {
-      const item = list[i] || {};
-      const sizeEl = memSizeEls[i];
-      if (sizeEl) sizeEl.textContent = (item.size ?? "-");
-      setValCell(memValEls[i], item.value);
+async function refreshMemoryLoop(){
+  if (memBusy) return;
+  const run = runningGroup();
+  if (!run){
+    if (state.memRun.length){
+      state.memRun = [];
+      renderKpis();
+      renderDetailMemory();
     }
     return;
   }
-
-  memRowSig = rowSig;
-  memValEls = [];
-  memSizeEls = [];
-
-  if (list.length === 0) {
-    memBody.replaceChildren();
-    memEmpty.style.display = "";
-    memKnownNames = new Set();
-    return;
-  }
-  memEmpty.style.display = "none";
-
-  const frag = document.createDocumentFragment();
-  const nextNames = new Set();
-
-  for (const raw of list) {
-    const item = raw || {};
-    const name = String(item.name ?? "-");
-    nextNames.add(name);
-
-    const tr = document.createElement("tr");
-    if (!memKnownNames.has(name)) tr.classList.add("row-enter");
-
-    const tdName = document.createElement("td");
-    tdName.className = "name";
-    tdName.textContent = item.name ?? "-";
-
-    const tdType = document.createElement("td");
-    const badge = document.createElement("span");
-    badge.className = "badge";
-    badge.textContent = item.type ?? "-";
-    tdType.appendChild(badge);
-
-    const tdSize = document.createElement("td");
-    tdSize.className = "num";
-    tdSize.textContent = item.size ?? "-";
-    memSizeEls.push(tdSize);
-
-    const tdVal = document.createElement("td");
-    tdVal.className = "val-cell";
-    const valEl = document.createElement("div");
-    valEl.className = "val";
-    setValCell(valEl, item.value);
-    tdVal.appendChild(valEl);
-    memValEls.push(valEl);
-
-    tr.append(tdName, tdType, tdSize, tdVal);
-    frag.appendChild(tr);
-  }
-
-  memKnownNames = nextNames;
-  memBody.replaceChildren(frag);
-}
-
-async function pollMemory() {
-  if (!canPoll()) return;
-
-  let list = null;
-  let degraded = false;
-
-  try {
-    const data = await apiGet(API_MEM_VALUES);
-    if (!Array.isArray(data)) throw new Error("返回格式异常");
-    list = data;
-  } catch (e) {
-    degraded = true;
-    try {
-      const data2 = await apiGet(API_MEM_LIST);
-      if (!Array.isArray(data2)) throw new Error("返回格式异常");
-      list = data2;
-    } catch (e2) {
-      setStatus("连接失败：" + e2.message, "err");
-      return;
-    }
-  }
-
-  if (degraded !== memDegraded) {
-    memDegraded = degraded;
-    memHint.textContent = degraded ? "值接口不可用 · 已降级为 GetMemory" : "每 500ms 刷新";
-  }
-
-  renderMemory(list, degraded);
-  setStatus("已连接 · 更新于 " + new Date().toLocaleTimeString(), "ok");
-}
-
-// ============================================================
-// 面板二：技能列表
-// ============================================================
-let skillsCache = [];
-let lastSkillSig = "";
-
-function renderSkills(list) {
-  if (!Array.isArray(list)) return;
-  setCount(skillCount, list.length);
-
-  const sig = list.map(s => `${(s && s.name)}|${(s && s.version)}`).join(";");
-  if (sig === lastSkillSig) return;
-  lastSkillSig = sig;
-
-  if (list.length === 0) {
-    skillBody.replaceChildren();
-    skillEmpty.style.display = "";
-    return;
-  }
-  skillEmpty.style.display = "none";
-
-  const frag = document.createDocumentFragment();
-  for (const raw of list) {
-    const item = raw || {};
-    const tr = document.createElement("tr");
-    tr.classList.add("row-enter");
-    const desc = item.description ?? "-";
-    const url  = item.url ?? "-";
-    tr.innerHTML = `
-      <td class="name">${esc(item.name ?? "-")}</td>
-      <td><span class="badge">${esc(item.version ?? "-")}</span></td>
-      <td><div class="desc" title="${esc(desc)}">${esc(truncate(desc, 60))}</div></td>
-      <td><div class="desc" title="${esc(url)}">${esc(truncate(url, 60))}</div></td>
-    `;
-    frag.appendChild(tr);
-  }
-  skillBody.replaceChildren(frag);
-}
-
-async function loadSkills() {
-  try {
-    const data = await apiGet(API_SKILLS);
-    if (!Array.isArray(data)) throw new Error("返回格式异常");
-    skillsCache = data.filter(s => s && typeof s === "object");
-    renderSkills(skillsCache);
-    renderSkillOptions();
-  } catch (e) {
-    toast("加载技能失败：" + e.message, "err");
-  }
-}
-
-btnUpdate.addEventListener("click", () => withLoading(btnUpdate, async () => {
-  try {
-    const data = assertOk(await apiGet(API_SKILLS_UPDATE), "更新技能失败");
-    await loadSkills();
-    await loadChains(false);
-    const n = (data && data.skills_size != null) ? data.skills_size : skillsCache.length;
-    toast("技能已更新，共 " + n + " 个", "ok");
-  } catch (e) {
-    const running = (e && e.data && e.data.running) ? Number(e.data.running) : 0;
-    if (running > 0) {
-      const ok = confirm(
-        "有 " + running + " 条技能链正在运行，重新扫描技能需要先停止它们。\n\n" +
-        "是否「全部停止」后立即重新扫描？"
-      );
-      if (!ok) {
-        toast(e.message || "已取消更新技能", "err");
-        return;
+  memBusy = true;
+  try{
+    const res = await api('/api/GetGroupMemory', { group: run.name });
+    if (res.ok && Array.isArray(res.data)){
+      if (JSON.stringify(res.data) !== JSON.stringify(state.memRun)){
+        state.memRun = res.data;
+        renderKpis();
+        if (state.selGroup === run.name) renderDetailMemory();
       }
-      await apiPost(API_CHAIN_STOP, { all: true });
-      await pollRunStatus();
-      const data = assertOk(await apiGet(API_SKILLS_UPDATE), "更新技能失败");
-      await loadSkills();
-      await loadChains(false);
-      const n = (data && data.skills_size != null) ? data.skills_size : skillsCache.length;
-      toast("已停止全部技能链并重新扫描，共 " + n + " 个技能", "ok");
-      return;
     }
-    throw e;
-  }
-}));
-
-// ============================================================
-// 面板三：技能链管理
-// ============================================================
-let chains = [];
-let runStatus = {};
-let lastChainSig = "";
-let editingSkills = [];
-let editingOrigin = null;
-let isEditing = false;
-
-const dragState = { active: false, from: -1, over: -1, place: "" };
-
-function normalizeSkill(s) {
-  const o = s || {};
-  const out = {
-    name: o.name ?? "",
-    description: o.description ?? "",
-    version: o.version ?? "",
-    url: o.url ?? ""
-  };
-  if (Array.isArray(o.author)) out.author = o.author.map(a => String(a));
-  else if (o.author !== undefined && o.author !== null) out.author = o.author;
-  return out;
-}
-
-function normalizeChain(c) {
-  const o = c || {};
-  return {
-    name: o.name ?? "",
-    mode: o.mode ?? "once",
-    interval: Number(o.interval) || 0,
-    list: Array.isArray(o.list) ? o.list.map(normalizeSkill) : []
-  };
-}
-
-function pickFullSkill(skill) {
-  const nm = String((skill && skill.name) || "");
-  const found = skillsCache.find(s => String(s.name) === nm);
-  return normalizeSkill(found || skill);
-}
-
-async function loadChains(notify) {
-  try {
-    const data = assertOk(await apiGet(API_CHAIN_GET), "读取技能链失败");
-    const lists = (data && Array.isArray(data.skills_lists)) ? data.skills_lists : [];
-    chains = lists.map(normalizeChain);
-    renderChains();
-  } catch (e) {
-    if (notify) toast("加载技能链失败：" + e.message, "err");
+  } finally {
+    memBusy = false;
   }
 }
 
-const TERM_START = '<span class="chain-term start"><span class="term-cap"></span><span>起点</span></span>';
-const TERM_END   = '<span class="chain-term end"><span class="term-cap"></span><span>终点</span></span>';
+/* ---------------- 标定 ---------------- */
 
-function bandBtn(label, cls, act, name) {
-  return '<button class="btn sm' + (cls ? " " + cls : "") + '"' +
-    ' data-act="' + esc(act) + '" data-name="' + esc(name) + '">' +
-    '<span class="spinner"></span><span class="label">' + esc(label) + "</span></button>";
+function calibPill(id, stateName){
+  const el = document.getElementById(id);
+  const map = { idle:['pill-neutral','未运行'], running:['pill-warning','运行中'], done:['pill-positive','成功'], failed:['pill-negative','失败'] };
+  const v = map[stateName] || map.idle;
+  el.className = 'pill ' + v[0];
+  el.textContent = v[1];
 }
 
-function chainBandHtml(c, i) {
-  const mode = (c.mode === "while") ? "while" : "once";
-  const ivl  = Number(c.interval) || 0;
-
-  let stripHtml;
-  if (!c.list || c.list.length === 0) {
-    stripHtml = TERM_START + '<div class="chain-node placeholder">空链 · 请编辑添加技能</div>' + TERM_END;
-  } else {
-    const nodes = c.list.map((s, k) => {
-      const nm  = s.name || "(未命名技能)";
-      const ver = s.version ? ("v" + s.version) : "—";
-      const tip = nm + (s.description ? " · " + s.description : "");
-      return (k > 0 ? '<span class="chain-link" title="执行顺序"></span>' : "") +
-        '<div class="chain-node" data-skill="' + esc(s.name || "") + '" title="' + esc(tip) + '">' +
-          '<div class="node-top"><span class="node-idx">' + (k + 1) + "</span>" +
-          '<span class="node-name">' + esc(nm) + "</span></div>" +
-          '<span class="node-ver">' + esc(ver) + "</span>" +
-        "</div>";
-    }).join("");
-    stripHtml = TERM_START + nodes + TERM_END;
+async function loadCalibConfigs(){
+  const c = await api('/api/GetCalibrateConfig');
+  if (c.ok && c.data.config){
+    const cfg = c.data.config;
+    document.getElementById('c_path').value = cfg.path || '';
+    document.getElementById('c_cols').value = cfg.cols ?? '';
+    document.getElementById('c_rows').value = cfg.rows ?? '';
+    document.getElementById('c_dist').value = cfg.distance ?? '';
+    document.getElementById('c_mat').value = cfg.matrixName || '';
+    document.getElementById('c_coeff').value = cfg.coeffsName || '';
   }
-
-  return "" +
-    '<div class="chain-head">' +
-      '<div class="chain-title">' +
-        '<span class="chain-name">' + esc(c.name || "(未命名)") + "</span>" +
-        '<span class="mode-badge ' + mode + '">' + esc(mode + " · " + (MODE_LABEL[mode] || mode)) + "</span>" +
-        '<span class="ivl-badge">' + (ivl > 0 ? ("轮间隔 " + esc(ivl) + " ms") : "轮间隔 不等待（全速）") + "</span>" +
-        '<span class="run-badge stopped" data-role="run">未知</span>' +
-      "</div>" +
-      '<div class="chain-actions">' +
-        bandBtn("启动", "", "start", c.name) +
-        bandBtn("停止", "danger", "stop", c.name) +
-        bandBtn("编辑", "", "edit", c.name) +
-        bandBtn("删除", "danger", "del", c.name) +
-      "</div>" +
-    "</div>" +
-    '<div class="chain-meta" data-role="meta"></div>' +
-    '<div class="chain-err" data-role="err" style="display:none"></div>' +
-    '<div class="chain-strip-wrap"><div class="chain-strip">' + stripHtml + "</div></div>";
+  const h = await api('/api/GetHeadEyeConfig');
+  if (h.ok && h.data.config){
+    const cfg = h.data.config;
+    document.getElementById('h_path').value = cfg.path || '';
+    document.getElementById('h_cols').value = cfg.cols ?? '';
+    document.getElementById('h_rows').value = cfg.rows ?? '';
+    document.getElementById('h_dist').value = cfg.distance ?? '';
+    document.getElementById('h_r1').value = cfg.R_gimbal2imubodyName || '';
+    document.getElementById('h_r2').value = cfg.R_camera2gimbalName || '';
+    document.getElementById('h_t').value = cfg.t_camera2gimbalName || '';
+  }
 }
 
-function renderChains() {
-  if (dragState.active) return;
+function intVal(id){ const v = parseInt(document.getElementById(id).value, 10); return isNaN(v) ? 0 : v; }
 
-  const sig = JSON.stringify(chains.map(c => [
-    c.name, c.mode, c.interval,
-    c.list.map(s => (s.name || "") + "@" + (s.version || ""))
-  ]));
+async function saveCalib(){
+  await act('/api/SetCalibrateConfig', {
+    path: document.getElementById('c_path').value,
+    cols: intVal('c_cols'), rows: intVal('c_rows'), distance: intVal('c_dist'),
+    matrixName: document.getElementById('c_mat').value,
+    coeffsName: document.getElementById('c_coeff').value
+  }, '标定配置已保存');
+  loadCalibConfigs();
+}
 
-  if (sig === lastChainSig) { updateChainStatus(); return; }
-  lastChainSig = sig;
+async function saveHeadEye(){
+  await act('/api/SetHeadEyeConfig', {
+    path: document.getElementById('h_path').value,
+    cols: intVal('h_cols'), rows: intVal('h_rows'), distance: intVal('h_dist'),
+    R_gimbal2imubodyName: document.getElementById('h_r1').value,
+    R_camera2gimbalName: document.getElementById('h_r2').value,
+    t_camera2gimbalName: document.getElementById('h_t').value
+  }, '手眼标定配置已保存');
+  loadCalibConfigs();
+}
 
-  if (chains.length === 0) {
-    chainList.replaceChildren();
-    chainEmpty.style.display = "";
-    updateChainStatus();
+function setResult(id, text){ document.getElementById(id).textContent = text; }
+
+async function startCalib(){
+  const res = await api('/api/StartCalibrate');
+  if (!res.ok) return toast(res.data.message || '启动失败', 'err');
+  calibPill('camPill', 'running');
+  setResult('c_result', '标定中…');
+  pollCalib();
+}
+
+async function pollCalib(){
+  while (true){
+    await new Promise(r => setTimeout(r, 1000));
+    const res = await api('/api/GetCalibrateStatus');
+    if (!res.ok){ calibPill('camPill','failed'); setResult('c_result','状态查询失败'); return; }
+    const d = res.data;
+    if (d.state === 'running'){ calibPill('camPill','running'); setResult('c_result','标定中…'); continue; }
+    calibPill('camPill', d.state);
+    setResult('c_result', d.result || d.state || '');
     return;
   }
-  chainEmpty.style.display = "none";
-
-  const frag = document.createDocumentFragment();
-  chains.forEach((c, i) => {
-    const band = document.createElement("div");
-    band.className = "chain";
-    band.dataset.idx = String(i);
-    band.dataset.name = c.name;
-    band.innerHTML = chainBandHtml(c, i);
-    frag.appendChild(band);
-  });
-  chainList.replaceChildren(frag);
-  updateChainStatus();
 }
 
-function updateChainStatus() {
-  let runningCount = 0;
-
-  chains.forEach((c, i) => {
-    const band = chainList.querySelector('.chain[data-idx="' + i + '"]');
-    if (!band) return;
-
-    const st         = runStatus[c.name] || null;
-    const isRunning  = !!(st && st.running);
-    const isStarting = !!(st && st.starting);
-    if (isRunning) runningCount++;
-
-    band.classList.toggle("running", isRunning);
-    band.classList.toggle("editing", isEditing && editingOrigin === c.name);
-
-    const statEl = band.querySelector('[data-role="run"]');
-    if (statEl) {
-      statEl.classList.remove("running", "stopped", "starting");
-      if (isRunning) { statEl.classList.add("running"); statEl.textContent = "运行中"; }
-      else if (isStarting) { statEl.classList.add("starting"); statEl.textContent = "启动中"; }
-      else { statEl.classList.add("stopped"); statEl.textContent = "已停止"; }
-    }
-
-    const metaEl = band.querySelector('[data-role="meta"]');
-    if (metaEl) {
-      const total = (st && st.skill_count != null) ? st.skill_count : (c.list ? c.list.length : 0);
-      const parts = ["技能 " + total + " 个"];
-      if (st) {
-        parts.push("已跑轮次 " + ((st.loop != null) ? st.loop : 0));
-        parts.push("当前技能 " + (st.current || "-"));
-        if (st.start_time)  parts.push("启动 " + st.start_time);
-        if (st.update_time) parts.push("更新 " + st.update_time);
-      } else { parts.push("状态未知"); }
-      metaEl.textContent = parts.join(" · ");
-    }
-
-    const errEl = band.querySelector('[data-role="err"]');
-    if (errEl) {
-      const err = (st && st.error) ? String(st.error) : "";
-      errEl.textContent = err ? ("错误：" + err) : "";
-      errEl.style.display = err ? "" : "none";
-    }
-
-    const cur = (isRunning && st && st.current) ? String(st.current) : "";
-    band.querySelectorAll(".chain-node").forEach(node => {
-      node.classList.toggle("active", cur !== "" && node.dataset.skill === cur);
-    });
-  });
-
-  runSummary.textContent = "运行中 " + runningCount + " / 共 " + chains.length + " 条链";
-  updateEditorHighlight();
+async function startHeadEye(){
+  const res = await api('/api/StartHeadEye');
+  if (!res.ok) return toast(res.data.message || '启动失败', 'err');
+  calibPill('hePill', 'running');
+  setResult('h_result', '标定中…');
+  pollHeadEye();
 }
 
-function updateEditorHighlight() {
-  const st  = (isEditing && editingOrigin) ? runStatus[editingOrigin] : null;
-  const cur = (st && st.running && st.current) ? String(st.current) : "";
-  editorSkills.querySelectorAll(".edit-node").forEach(node => {
-    node.classList.toggle("active", cur !== "" && node.dataset.skill === cur);
-  });
-}
-
-async function pollRunStatus() {
-  if (!canPoll()) return;
-  try {
-    const data = await apiGet(API_RUN_STATUS);
-    if (!data || !Array.isArray(data.lists)) return;
-    const map = {};
-    for (const item of data.lists) {
-      if (item && item.name) map[item.name] = item;
-    }
-    runStatus = map;
-    updateChainStatus();
-  } catch (e) { }
-}
-
-async function startChain(name) {
-  const data = assertOk(await apiPost(API_CHAIN_START, { name }), "启动失败");
-  toast((data && data.message) ? data.message : ("已启动链 " + name), "ok");
-  await pollRunStatus();
-}
-async function stopChain(name) {
-  const data = assertOk(await apiPost(API_CHAIN_STOP, { name }), "停止失败");
-  toast((data && data.message) ? data.message : ("已停止链 " + name), "ok");
-  await pollRunStatus();
-}
-
-async function submitChains(nextArr, okMsg) {
-  const body = nextArr.map(c => ({
-    name: c.name,
-    mode: c.mode,
-    interval: c.interval,
-    list: (c.list || []).map(pickFullSkill)
-  }));
-
-  const data = assertOk(await apiPost(API_CHAIN_UPDATE, body), "保存技能链失败");
-  toast((data && data.message) ? data.message : (okMsg || "技能链已保存"), "ok");
-
-  lastChainSig = "";
-  await loadChains(false);
-  await pollRunStatus();
-}
-
-function deleteChain(name) {
-  if (!confirm("确定删除技能链「" + name + "」吗？")) return Promise.resolve(false);
-  return submitChains(chains.filter(c => c.name !== name), "已删除链 " + name).then(() => true);
-}
-
-chainList.addEventListener("click", (e) => {
-  const btn = e.target.closest("button[data-act]");
-  if (!btn) return;
-  const name = btn.dataset.name;
-  const act  = btn.dataset.act;
-
-  if (act === "start") {
-    withLoading(btn, () => startChain(name));
-  } else if (act === "stop") {
-    withLoading(btn, () => stopChain(name));
-  } else if (act === "edit") {
-    loadChainIntoEditor(name);
-  } else if (act === "del") {
-    withLoading(btn, async () => {
-      const done = await deleteChain(name);
-      if (done && editingOrigin === name) resetEditor();
-    });
-  }
-});
-
-btnStartAll.addEventListener("click", () => withLoading(btnStartAll, async () => {
-  const data = assertOk(await apiPost(API_CHAIN_START, { all: true }), "全部启动失败");
-  toast((data && data.message) ? data.message : "已启动全部技能链", "ok");
-  await pollRunStatus();
-}));
-btnStopAll.addEventListener("click", () => withLoading(btnStopAll, async () => {
-  const data = assertOk(await apiPost(API_CHAIN_STOP, { all: true }), "全部停止失败");
-  toast((data && data.message) ? data.message : "已停止全部技能链", "ok");
-  await pollRunStatus();
-}));
-
-// ---------- 链编辑器 ----------
-
-function renderSkillOptions() {
-  const prev = skillSelect.value;
-  const frag = document.createDocumentFragment();
-
-  if (skillsCache.length === 0) {
-    const o = document.createElement("option");
-    o.value = "";
-    o.textContent = "（暂无技能）";
-    frag.appendChild(o);
-  } else {
-    for (const s of skillsCache) {
-      const o = document.createElement("option");
-      o.value = String(s.name ?? "");
-      o.textContent = String(s.name ?? "-") + (s.version ? "  v" + s.version : "");
-      frag.appendChild(o);
-    }
-  }
-  skillSelect.replaceChildren(frag);
-  if (prev && skillsCache.some(s => String(s.name) === prev)) skillSelect.value = prev;
-}
-
-function markEditing(on) {
-  isEditing = !!on;
-  if (editorBox) editorBox.classList.toggle("active", isEditing);
-  updateChainStatus();
-}
-
-function scrollEditorToEnd() {
-  const wrap = editorSkills.parentElement;
-  if (wrap) wrap.scrollLeft = wrap.scrollWidth;
-}
-
-function renderEditorSkills() {
-  const nodesHtml = editingSkills.map((s, i) => {
-    const nm  = s.name || "(未命名技能)";
-    const ver = s.version ? ("v" + s.version) : "—";
-    return '<div class="edit-node" draggable="true"' +
-        ' data-idx="' + i + '" data-skill="' + esc(s.name || "") + '"' +
-        ' title="按住可拖拽调整执行顺序">' +
-        '<div class="node-top">' +
-          '<span class="node-idx">' + (i + 1) + "</span>" +
-          '<span class="edit-node-name">' + esc(nm) + "</span>" +
-        "</div>" +
-        '<span class="edit-node-ver">' + esc(ver) + "</span>" +
-        '<div class="edit-node-tools">' +
-          '<button class="btn sm" data-act="up"   data-idx="' + i + '" title="上移">↑</button>' +
-          '<button class="btn sm" data-act="down" data-idx="' + i + '" title="下移">↓</button>' +
-          '<button class="btn sm danger" data-act="del" data-idx="' + i + '" title="移除">✕</button>' +
-        "</div>" +
-      "</div>";
-  }).join('<span class="chain-link"></span>');
-
-  const tailHtml = editingSkills.length
-    ? '<div class="edit-drop-tail">拖到此处追加</div>'
-    : '<div class="edit-drop-tail armed">空链 · 把技能拖到这里 / 从上方添加</div>';
-
-  editorSkills.innerHTML = TERM_START + nodesHtml + tailHtml + TERM_END;
-  editorEmpty.style.display = editingSkills.length ? "none" : "";
-}
-
-// ---------- 拖拽排序 ----------
-function clearDropHint() {
-  editorSkills.querySelectorAll(".drop-before, .drop-after, .armed").forEach(n => {
-    n.classList.remove("drop-before", "drop-after", "armed");
-  });
-  dragState.over  = -1;
-  dragState.place = "";
-}
-
-function endDrag() {
-  dragState.active = false;
-  dragState.from   = -1;
-  dragState.over   = -1;
-  dragState.place  = "";
-  editorSkills.querySelectorAll(".dragging").forEach(n => n.classList.remove("dragging"));
-  clearDropHint();
-}
-
-function moveEditingNode(from, over, place) {
-  if (!Number.isInteger(from) || from < 0 || from >= editingSkills.length) return false;
-  let to;
-  if (place === "end" || !Number.isInteger(over) || over < 0) to = editingSkills.length;
-  else to = over + (place === "after" ? 1 : 0);
-  if (to > from) to -= 1;
-  if (to === from) return false;
-
-  const next = editingSkills.slice();
-  const [moved] = next.splice(from, 1);
-  next.splice(Math.max(0, Math.min(to, next.length)), 0, moved);
-  editingSkills = next;
-  return true;
-}
-
-editorSkills.addEventListener("dragstart", (e) => {
-  const node = e.target.closest(".edit-node");
-  if (!node) return;
-  const from = Number(node.dataset.idx);
-  if (!Number.isInteger(from)) return;
-  dragState.active = true;
-  dragState.from   = from;
-  dragState.over   = -1;
-  dragState.place  = "";
-  node.classList.add("dragging");
-  if (e.dataTransfer) {
-    e.dataTransfer.effectAllowed = "move";
-    try { e.dataTransfer.setData("text/plain", String(from)); } catch (err) { }
-  }
-});
-
-editorSkills.addEventListener("dragover", (e) => {
-  if (!dragState.active) return;
-  e.preventDefault();
-  if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
-
-  const overNode = e.target.closest(".edit-node");
-  const tail     = e.target.closest(".edit-drop-tail");
-
-  clearDropHint();
-
-  if (tail) {
-    dragState.over  = editingSkills.length;
-    dragState.place = "end";
-    tail.classList.add("armed");
+async function pollHeadEye(){
+  while (true){
+    await new Promise(r => setTimeout(r, 1000));
+    const res = await api('/api/GetHeadEyeStatus');
+    if (!res.ok){ calibPill('hePill','failed'); setResult('h_result','状态查询失败'); return; }
+    const d = res.data;
+    if (d.state === 'running'){ calibPill('hePill','running'); setResult('h_result','标定中…'); continue; }
+    calibPill('hePill', d.state);
+    setResult('h_result', d.result || d.state || '');
     return;
   }
-  if (!overNode) return;
-
-  const idx = Number(overNode.dataset.idx);
-  if (!Number.isInteger(idx)) return;
-
-  const rect  = overNode.getBoundingClientRect();
-  const place = (e.clientX < rect.left + rect.width / 2) ? "before" : "after";
-  dragState.over  = idx;
-  dragState.place = place;
-  overNode.classList.add(place === "before" ? "drop-before" : "drop-after");
-});
-
-editorSkills.addEventListener("drop", (e) => {
-  if (!dragState.active) return;
-  e.preventDefault();
-  const from  = dragState.from;
-  const over  = dragState.over;
-  const place = dragState.place;
-
-  if (place === "end" || over >= 0) {
-    if (moveEditingNode(from, over, place)) {
-      renderEditorSkills();
-      toast("节点顺序已更新", "ok");
-    }
-  } else {
-    renderEditorSkills();
-  }
-  endDrag();
-});
-
-editorSkills.addEventListener("dragend", () => endDrag());
-
-editorSkills.addEventListener("click", (e) => {
-  const btn = e.target.closest("button[data-act]");
-  if (!btn) return;
-  const idx = Number(btn.dataset.idx);
-  const act = btn.dataset.act;
-  if (!Number.isInteger(idx)) return;
-
-  if (act === "up" && idx > 0) {
-    [editingSkills[idx - 1], editingSkills[idx]] = [editingSkills[idx], editingSkills[idx - 1]];
-  } else if (act === "down" && idx < editingSkills.length - 1) {
-    [editingSkills[idx + 1], editingSkills[idx]] = [editingSkills[idx], editingSkills[idx + 1]];
-  } else if (act === "del") {
-    editingSkills.splice(idx, 1);
-  } else { return; }
-  markEditing(true);
-  renderEditorSkills();
-});
-
-btnAddSkill.addEventListener("click", () => {
-  const name = skillSelect.value;
-  if (!name) { toast("请先选择技能", "err"); return; }
-  const found = skillsCache.find(s => String(s.name) === name);
-  if (!found) { toast("未找到技能：" + name, "err"); return; }
-  editingSkills.push(normalizeSkill(found));
-  markEditing(true);
-  renderEditorSkills();
-  scrollEditorToEnd();
-  toast("已添加技能 " + name, "ok");
-});
-
-function loadChainIntoEditor(name) {
-  const c = chains.find(x => x.name === name);
-  if (!c) { toast("未找到技能链：" + name, "err"); return; }
-  editingOrigin = c.name;
-  chainNameEl.value = c.name;
-  chainModeEl.value = (c.mode === "while") ? "while" : "once";
-  chainIntervalEl.value = String(Number(c.interval) || 0);
-  editingSkills = c.list.map(pickFullSkill);
-  editorTitle.textContent = "编辑技能链：" + c.name;
-  markEditing(true);
-  renderEditorSkills();
-  scrollEditorToEnd();
-  toast("已载入链 " + c.name + " 到编辑区", "ok");
 }
 
-function resetEditor() {
-  editingOrigin = null;
-  chainNameEl.value = "";
-  chainModeEl.value = "while";
-  chainIntervalEl.value = "1000";
-  editingSkills = [];
-  editorTitle.textContent = "新建技能链";
-  dragState.active = false;
-  markEditing(false);
-  renderEditorSkills();
-}
-btnCancelChain.addEventListener("click", resetEditor);
-
-btnSaveChain.addEventListener("click", () => withLoading(btnSaveChain, async () => {
-  const name = chainNameEl.value.trim();
-  if (!name) throw new Error("请填写链名称");
-
-  const mode = (chainModeEl.value === "while") ? "while" : "once";
-  const interval = Number(chainIntervalEl.value);
-  if (!Number.isFinite(interval) || interval < 0) throw new Error("间隔必须是不小于 0 的数字");
-
-  const dup = chains.find(c => c.name === name && c.name !== editingOrigin);
-  if (dup) throw new Error("链名已存在：" + name);
-
-  if (editingSkills.length === 0) {
-    if (!confirm("链「" + name + "」没有任何技能，仍然保存吗？")) return;
-  }
-
-  const obj = { name, mode, interval, list: editingSkills.map(pickFullSkill) };
-  const next = chains.map(c => ({ ...c, list: c.list.slice() }));
-
-  const originIdx = editingOrigin ? next.findIndex(c => c.name === editingOrigin) : -1;
-  let okMsg = "已创建链 " + name;
-
-  if (originIdx >= 0) {
-    next[originIdx] = obj;
-    okMsg = "已更新链 " + name;
-  } else {
-    const dupIdx = next.findIndex(c => c.name === name);
-    if (dupIdx >= 0) throw new Error("链名已存在：" + name);
-    next.push(obj);
-  }
-
-  await submitChains(next, okMsg);
-  resetEditor();
-
-  const rt = runStatus[name];
-  if (rt && (rt.running || rt.starting)) {
-    toast("链 " + name + " 正在运行：新的模式 / 轮间隔要「停止」后再「启动」才生效", "err");
-  }
-}));
-
-// ============================================================
-// 面板四：内存写入 / 删除
-// ============================================================
-function showSetResult(text) { setResultEl.textContent = text; }
-
-async function doSetMemory(value, label) {
-  const key = setKeyEl.value.trim();
-  if (!key) throw new Error("请先填写键名");
-
-  const data = assertOk(await apiPost(API_MEM_SET, { items: { [key]: value } }), "写入失败");
-  const written = (data && data.written != null) ? data.written : "-";
-  const failed = (data && Array.isArray(data.failed)) ? data.failed : [];
-
-  if (failed.length > 0) {
-    const f = failed[0] || {};
-    toast("写入失败：" + (f.name ?? key) + " " + (f.message ?? ""), "err");
-    showSetResult(`写入 ${key}：成功 ${written} 项，失败 ${failed.length} 项（${(f.name ?? key)}：${(f.message ?? "")}）`);
-  } else {
-    toast(`已写入 ${written} 项：` + key, "ok");
-    showSetResult(`写入 ${key} [${label}] → ${truncate(valueToText(value), 120)} · 成功 ${written} 项`);
-  }
-  await pollMemory();
+async function openCalibFolder(){
+  const res = await api('/api/OpenCalibrateFolder');
+  if (!res.ok) toast(res.data.message || '打开失败', 'err');
 }
 
-function parseJsonValue() {
-  const text = setValueEl.value.trim();
-  if (text === "") throw new Error("值不能为空");
-  try { return JSON.parse(text); }
-  catch (e) { throw new Error("值不是合法 JSON（字符串需要双引号）"); }
+async function openHeadEyeFolder(){
+  const res = await api('/api/OpenHeadEyeFolder');
+  if (!res.ok) toast(res.data.message || '打开失败', 'err');
 }
 
-btnSet.addEventListener("click", () => withLoading(btnSet, async () => {
-  const value = parseJsonValue();
-  await doSetMemory(value, "JSON");
-}));
-
-btnSetString.addEventListener("click", () => withLoading(btnSetString, async () => {
-  const value = toStrValue(setValueEl.value);
-  if (value === "") throw new Error("值不能为空");
-  await doSetMemory(value, "字符串");
-}));
-
-btnSetNumber.addEventListener("click", () => withLoading(btnSetNumber, async () => {
-  const value = toNumValue(setValueEl.value);
-  await doSetMemory(value, "数字");
-}));
-
-btnSetBool.addEventListener("click", () => withLoading(btnSetBool, async () => {
-  const value = toBoolValue(setValueEl.value);
-  await doSetMemory(value, "布尔");
-}));
-
-btnSetArray.addEventListener("click", () => withLoading(btnSetArray, async () => {
-  const value = toArrValue(setValueEl.value);
-  await doSetMemory(value, "数组");
-}));
-
-btnDelName.addEventListener("click", () => withLoading(btnDelName, async () => {
-  const names = delNameEl.value.split(/[,，\s]+/).map(s => s.trim()).filter(s => s !== "");
-  if (names.length === 0) throw new Error("请先填写要删除的键名");
-  const data = assertOk(await apiPost(API_MEM_DEL, { names }), "删除失败");
-  const erased = (data && data.erased != null) ? data.erased : names.length;
-  toast("已删除 " + erased + " 项", "ok");
-  showSetResult("按键名删除：" + names.join(", ") + " · 已删除 " + erased + " 项");
-  await pollMemory();
-}));
-
-btnDelPrefix.addEventListener("click", () => withLoading(btnDelPrefix, async () => {
-  const prefix = delPrefixEl.value.trim();
-  if (!prefix) throw new Error("请先填写前缀");
-  const data = assertOk(await apiPost(API_MEM_DEL, { prefix }), "删除失败");
-  const erased = (data && data.erased != null) ? data.erased : "-";
-  toast("已删除 " + erased + " 项（前缀 " + prefix + "）", "ok");
-  showSetResult("按前缀删除：" + prefix + " · 已删除 " + erased + " 项");
-  await pollMemory();
-}));
-
-// ============================================================
-// 面板五（Tab - 摄像头标定）
-// ============================================================
-let calibPolling = false;
-
-function fillCalibForm(cfg) {
-  if (!cfg) return;
-  calibPathEl.value       = cfg.path ?? "";
-  calibColsEl.value       = cfg.cols ?? "";
-  calibRowsEl.value       = cfg.rows ?? "";
-  calibDistanceEl.value   = cfg.distance ?? "";
-  calibMatrixNameEl.value = cfg.matrixName ?? "";
-  calibCoeffsNameEl.value = cfg.coeffsName ?? "";
-  calibCommonCfgEl.value  = cfg.commonConfigPath ?? "";
-}
-
-function collectCalibForm() {
-  const body = {};
-  const strFields = [
-    ["path",             calibPathEl.value.trim()],
-    ["matrixName",       calibMatrixNameEl.value.trim()],
-    ["coeffsName",       calibCoeffsNameEl.value.trim()],
-    ["commonConfigPath", calibCommonCfgEl.value.trim()]
-  ];
-  for (const [k, v] of strFields) if (v !== "") body[k] = v;
-
-  const intFields = [
-    ["cols",     calibColsEl.value],
-    ["rows",     calibRowsEl.value],
-    ["distance", calibDistanceEl.value]
-  ];
-  for (const [k, v] of intFields) {
-    if (v === "") continue;
-    const n = Number(v);
-    if (!Number.isInteger(n) || n <= 0) {
-      throw new Error(k + " 必须是正整数（当前值：" + v + "）");
-    }
-    body[k] = n;
-  }
-  return body;
-}
-
-function setCalibBadge(state, text) {
-  calibStateBadge.className = "calib-badge " + (state || "idle");
-  calibStateBadge.textContent = text || state || "未开始";
-}
-function setCalibProgress(on) { calibProgress.classList.toggle("show", !!on); }
-function setCalibResult(text, kind) {
-  calibResultEl.className = "calib-result" + (kind ? " " + kind : "");
-  calibResultEl.textContent = text == null || text === "" ? "—" : String(text);
-}
-
-async function loadCalibConfig(silent) {
-  try {
-    const data = assertOk(await apiGet(API_CALIB_GET), "读取标定配置失败");
-    fillCalibForm(data.config);
-    if (!silent) toast("标定配置已刷新", "ok");
-  } catch (e) {
-    if (!silent) toast("读取标定配置失败：" + e.message, "err");
-  }
-}
-
-btnCalibSave.addEventListener("click", () => withLoading(btnCalibSave, async () => {
-  const body = collectCalibForm();
-  const data = assertOk(await apiPost(API_CALIB_SET, body), "保存标定配置失败");
-  fillCalibForm(data.config);
-  toast("标定配置已保存", "ok");
-}));
-
-btnCalibRefresh.addEventListener("click", () => withLoading(btnCalibRefresh, async () => {
-  await loadCalibConfig(false);
-}));
-
-btnCalibOpenFolder.addEventListener("click", () => withLoading(btnCalibOpenFolder, async () => {
-  const cfg = collectCalibForm();
-  if (cfg.path) {
-    const setRes = assertOk(await apiPost(API_CALIB_SET, cfg), "保存标定配置失败");
-    fillCalibForm(setRes.config);
-  }
-  const data = assertOk(await apiPost(API_CALIB_OPEN_FOLDER, {}), "打开文件夹失败");
-  toast("已打开文件夹: " + (data.path || ""), "ok");
-}));
-
-function startCalibPolling() {
-  if (calibPolling) return;
-  calibPolling = true;
-
-  const tick = async () => {
-    if (!calibPolling) return;
-    try {
-      const st = await apiGet(API_CALIB_STATUS);
-      if (st.state === "running") {
-        setCalibBadge("running", "标定中…");
-        setCalibProgress(true);
-        setTimeout(tick, 1000);
-        return;
-      }
-      calibPolling = false;
-      setCalibProgress(false);
-      if (st.state === "done") {
-        setCalibBadge("done", "成功");
-        setCalibResult(st.result || "标定成功", "ok");
-        toast("标定成功：" + (st.result || ""), "ok");
-      } else if (st.state === "failed") {
-        setCalibBadge("failed", "失败");
-        setCalibResult(st.result || "标定失败", "err");
-        toast("标定失败：" + (st.result || ""), "err");
-      } else {
-        setCalibBadge("idle", "未开始");
-      }
-    } catch (e) {
-      calibPolling = false;
-      setCalibProgress(false);
-      setCalibBadge("failed", "查询失败");
-      setCalibResult("查询标定状态失败：" + e.message, "err");
-    }
-  };
-  tick();
-}
-
-btnCalibStart.addEventListener("click", () => withLoading(btnCalibStart, async () => {
-  const cfg = collectCalibForm();
-  const setRes = assertOk(await apiPost(API_CALIB_SET, cfg), "保存标定配置失败");
-  fillCalibForm(setRes.config);
-  assertOk(await apiPost(API_CALIB_START, {}), "启动标定失败");
-
-  setCalibBadge("running", "标定中…");
-  setCalibResult("标定已启动，正在处理，请稍候…", "");
-  setCalibProgress(true);
-  toast("标定已启动", "ok");
-  startCalibPolling();
-}));
-
-(async function syncCalibOnBoot() {
-  try {
-    const st = await apiGet(API_CALIB_STATUS);
-    if (st.state === "running") {
-      setCalibBadge("running", "标定中…");
-      setCalibProgress(true);
-      startCalibPolling();
-    } else if (st.state === "done") {
-      setCalibBadge("done", "成功");
-      setCalibResult(st.result || "标定成功", "ok");
-    } else if (st.state === "failed") {
-      setCalibBadge("failed", "失败");
-      setCalibResult(st.result || "标定失败", "err");
-    }
-  } catch (e) { }
-})();
-
-// ============================================================
-// 面板六（Tab - 手眼标定）
-// ============================================================
-let hePolling = false;
-
-function fillHeadEyeForm(cfg) {
-  if (!cfg) return;
-  hePathEl.value        = cfg.path ?? "";
-  heCommonCfgEl.value   = cfg.commonConfigPath ?? "";
-  heColsEl.value        = cfg.cols ?? "";
-  heRowsEl.value        = cfg.rows ?? "";
-  heDistanceEl.value    = cfg.distance ?? "";
-  heMatrixNameEl.value  = cfg.matrixName ?? "";
-  heCoeffsNameEl.value  = cfg.coeffsName ?? "";
-  heRGimbalNameEl.value = cfg.R_gimbal2imubodyName ?? "";
-  heRCameraNameEl.value = cfg.R_camera2gimbalName ?? "";
-  heTCameraNameEl.value = cfg.t_camera2gimbalName ?? "";
-}
-
-function collectHeadEyeForm() {
-  const body = {};
-  const strFields = [
-    ["path",                 hePathEl.value.trim()],
-    ["commonConfigPath",     heCommonCfgEl.value.trim()],
-    ["matrixName",           heMatrixNameEl.value.trim()],
-    ["coeffsName",           heCoeffsNameEl.value.trim()],
-    ["R_gimbal2imubodyName", heRGimbalNameEl.value.trim()],
-    ["R_camera2gimbalName",  heRCameraNameEl.value.trim()],
-    ["t_camera2gimbalName",  heTCameraNameEl.value.trim()]
-  ];
-  for (const [k, v] of strFields) if (v !== "") body[k] = v;
-
-  const intFields = [
-    ["cols",     heColsEl.value],
-    ["rows",     heRowsEl.value],
-    ["distance", heDistanceEl.value]
-  ];
-  for (const [k, v] of intFields) {
-    if (v === "") continue;
-    const n = Number(v);
-    if (!Number.isInteger(n) || n <= 0) {
-      throw new Error(k + " 必须是正整数（当前值：" + v + "）");
-    }
-    body[k] = n;
-  }
-  return body;
-}
-
-function setHeadEyeBadge(state, text) {
-  heStateBadge.className = "calib-badge " + (state || "idle");
-  heStateBadge.textContent = text || state || "未开始";
-}
-function setHeadEyeProgress(on) { heProgress.classList.toggle("show", !!on); }
-function setHeadEyeResult(text, kind) {
-  heResultEl.className = "calib-result" + (kind ? " " + kind : "");
-  heResultEl.textContent = text == null || text === "" ? "—" : String(text);
-}
-
-async function loadHeadEyeConfig(silent) {
-  try {
-    const data = assertOk(await apiGet(API_HE_GET), "读取手眼标定配置失败");
-    fillHeadEyeForm(data.config);
-    if (!silent) toast("手眼标定配置已刷新", "ok");
-  } catch (e) {
-    if (!silent) toast("读取手眼标定配置失败：" + e.message, "err");
-  }
-}
-
-btnHeadEyeSave.addEventListener("click", () => withLoading(btnHeadEyeSave, async () => {
-  const body = collectHeadEyeForm();
-  const data = assertOk(await apiPost(API_HE_SET, body), "保存手眼标定配置失败");
-  fillHeadEyeForm(data.config);
-  toast("手眼标定配置已保存", "ok");
-}));
-
-btnHeadEyeRefresh.addEventListener("click", () => withLoading(btnHeadEyeRefresh, async () => {
-  await loadHeadEyeConfig(false);
-}));
-
-btnHeadEyeOpenFolder.addEventListener("click", () => withLoading(btnHeadEyeOpenFolder, async () => {
-  const cfg = collectHeadEyeForm();
-  if (cfg.path) {
-    const setRes = assertOk(await apiPost(API_HE_SET, cfg), "保存手眼标定配置失败");
-    fillHeadEyeForm(setRes.config);
-  }
-  const data = assertOk(await apiPost(API_HE_OPEN_FOLDER, {}), "打开文件夹失败");
-  toast("已打开文件夹: " + (data.path || ""), "ok");
-}));
-
-function startHeadEyePolling() {
-  if (hePolling) return;
-  hePolling = true;
-
-  const tick = async () => {
-    if (!hePolling) return;
-    try {
-      const st = await apiGet(API_HE_STATUS);
-      if (st.state === "running") {
-        setHeadEyeBadge("running", "标定中…");
-        setHeadEyeProgress(true);
-        setTimeout(tick, 1000);
-        return;
-      }
-      hePolling = false;
-      setHeadEyeProgress(false);
-      if (st.state === "done") {
-        setHeadEyeBadge("done", "成功");
-        setHeadEyeResult(st.result || "手眼标定成功", "ok");
-        toast("手眼标定成功：" + (st.result || ""), "ok");
-      } else if (st.state === "failed") {
-        setHeadEyeBadge("failed", "失败");
-        setHeadEyeResult(st.result || "手眼标定失败", "err");
-        toast("手眼标定失败：" + (st.result || ""), "err");
-      } else {
-        setHeadEyeBadge("idle", "未开始");
-      }
-    } catch (e) {
-      hePolling = false;
-      setHeadEyeProgress(false);
-      setHeadEyeBadge("failed", "查询失败");
-      setHeadEyeResult("查询手眼标定状态失败：" + e.message, "err");
-    }
-  };
-  tick();
-}
-
-btnHeadEyeStart.addEventListener("click", () => withLoading(btnHeadEyeStart, async () => {
-  const cfg = collectHeadEyeForm();
-  const setRes = assertOk(await apiPost(API_HE_SET, cfg), "保存手眼标定配置失败");
-  fillHeadEyeForm(setRes.config);
-  assertOk(await apiPost(API_HE_START, {}), "启动手眼标定失败");
-
-  setHeadEyeBadge("running", "标定中…");
-  setHeadEyeResult("手眼标定已启动，正在处理，请稍候…", "");
-  setHeadEyeProgress(true);
-  toast("手眼标定已启动", "ok");
-  startHeadEyePolling();
-}));
-
-(async function syncHeadEyeOnBoot() {
-  try {
-    const st = await apiGet(API_HE_STATUS);
-    if (st.state === "running") {
-      setHeadEyeBadge("running", "标定中…");
-      setHeadEyeProgress(true);
-      startHeadEyePolling();
-    } else if (st.state === "done") {
-      setHeadEyeBadge("done", "成功");
-      setHeadEyeResult(st.result || "手眼标定成功", "ok");
-    } else if (st.state === "failed") {
-      setHeadEyeBadge("failed", "失败");
-      setHeadEyeResult(st.result || "手眼标定失败", "err");
-    }
-  } catch (e) { }
-})();
-
-// ============================================================
-// ⚡ 一键标定：自动「保存摄像头配置 → 启动 → 等待 → 保存手眼配置 → 启动 → 等待」
-// ============================================================
-
-/**
- * 检查是否有任一标定正在运行
- */
-async function anyCalibRunning() {
-  try {
-    const [a, b] = await Promise.all([
-      apiGet(API_CALIB_STATUS).catch(() => null),
-      apiGet(API_HE_STATUS).catch(() => null)
-    ]);
-    return (a && a.state === "running") || (b && b.state === "running");
-  } catch (e) {
-    return false;
-  }
-}
-
-/**
- * 轮询某个标定直到结束（running → done/failed）
- * @param {"calib"|"he"} kind
- * @returns {Promise<boolean>} 成功返回 true
- */
-function waitCalibStatus(kind) {
-  const api = (kind === "calib") ? API_CALIB_STATUS : API_HE_STATUS;
-  return new Promise((resolve) => {
-    const tick = async () => {
-      try {
-        const st = await apiGet(api);
-        if (st.state === "running") {
-          if (kind === "calib") {
-            setCalibBadge("running", "标定中…");
-            setCalibProgress(true);
-          } else {
-            setHeadEyeBadge("running", "标定中…");
-            setHeadEyeProgress(true);
-          }
-          setTimeout(tick, 1000);
-          return;
-        }
-        // 已结束
-        if (kind === "calib") setCalibProgress(false);
-        else                   setHeadEyeProgress(false);
-
-        if (st.state === "done") {
-          if (kind === "calib") {
-            setCalibBadge("done", "成功");
-            setCalibResult(st.result || "摄像头标定成功", "ok");
-          } else {
-            setHeadEyeBadge("done", "成功");
-            setHeadEyeResult(st.result || "手眼标定成功", "ok");
-          }
-          resolve(true);
-        } else if (st.state === "failed") {
-          if (kind === "calib") {
-            setCalibBadge("failed", "失败");
-            setCalibResult(st.result || "摄像头标定失败", "err");
-          } else {
-            setHeadEyeBadge("failed", "失败");
-            setHeadEyeResult(st.result || "手眼标定失败", "err");
-          }
-          resolve(false);
-        } else {
-          resolve(false);  // idle 等异常状态
-        }
-      } catch (e) {
-        resolve(false);
-      }
-    };
-    tick();
-  });
-}
-
-btnOneClickCalib.addEventListener("click", () => withLoading(btnOneClickCalib, async () => {
-  // 1) 前置检查：不能有标定正在跑
-  if (await anyCalibRunning()) {
-    throw new Error("有标定正在进行，请等待完成后再试");
-  }
-
-  // 2) 切到摄像头 Tab
-  switchCalibTab("camera");
-  await new Promise(r => setTimeout(r, 150));  // 让 UI 渲染一帧
-
-  // 3) 保存摄像头配置 + 启动
-  const calibCfg = collectCalibForm();
-  const setRes1 = assertOk(await apiPost(API_CALIB_SET, calibCfg), "保存摄像头标定配置失败");
-  fillCalibForm(setRes1.config);
-
-  assertOk(await apiPost(API_CALIB_START, {}), "启动摄像头标定失败");
-  setCalibBadge("running", "标定中…");
-  setCalibResult("【一键标定】步骤 1/2：摄像头标定已启动，请稍候…", "");
-  setCalibProgress(true);
-  toast("【一键标定】步骤 1/2：摄像头标定已启动", "ok");
-
-  // 4) 等待摄像头标定结束
-  const ok1 = await waitCalibStatus("calib");
-  if (!ok1) {
-    toast("【一键标定】摄像头标定未成功，已中止（不会执行手眼标定）", "err");
-    return;
-  }
-
-  // 5) 切到手眼 Tab
-  switchCalibTab("headeye");
-  await new Promise(r => setTimeout(r, 200));
-
-  // 6) 保存手眼配置 + 启动
-  const heCfg = collectHeadEyeForm();
-  const setRes2 = assertOk(await apiPost(API_HE_SET, heCfg), "保存手眼标定配置失败");
-  fillHeadEyeForm(setRes2.config);
-
-  assertOk(await apiPost(API_HE_START, {}), "启动手眼标定失败");
-  setHeadEyeBadge("running", "标定中…");
-  setHeadEyeResult("【一键标定】步骤 2/2：手眼标定已启动，请稍候…", "");
-  setHeadEyeProgress(true);
-  toast("【一键标定】步骤 2/2：手眼标定已启动", "ok");
-
-  // 7) 等待手眼标定结束
-  const ok2 = await waitCalibStatus("he");
-  if (!ok2) {
-    toast("【一键标定】手眼标定未成功", "err");
-    return;
-  }
-
-  toast("【一键标定】摄像头 + 手眼 全部完成！", "ok");
-}));
-
-// ============================================================
-// 启动
-// ============================================================
-(async function bootstrap() {
-  await pollMemory();
-  await loadSkills();
-  await loadChains(false);
-  await pollRunStatus();
-  await loadCalibConfig(true);
-  await loadHeadEyeConfig(true);
-  renderEditorSkills();
-})();
-
-setInterval(pollMemory,   MEM_INTERVAL);
-setInterval(pollRunStatus, RUN_INTERVAL);
-setInterval(() => loadChains(false), CHAIN_INTERVAL);
+/* ---------------- 启动 ---------------- */
+refresh();
+setInterval(refreshStatusLoop, 100);
+setInterval(refreshMemoryLoop, 50);
 </script>
 </body>
 </html>

@@ -19,7 +19,7 @@
 namespace viewer
 {
 
-Displayer::Displayer(sc::tools::Memory *mem, const Config &cfg)
+Displayer::Displayer(sc::group::Memory *mem, const Config &cfg)
     : mem_(mem), cfg_(cfg)
 {
 }

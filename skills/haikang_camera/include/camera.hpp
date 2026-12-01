@@ -34,7 +34,7 @@ private:
     int         grabTimeoutMs  = 300;                       ///< 单帧取图超时(ms)，应 ≤ 技能链轮间隔
     std::string configPath;                                 ///< 实际使用的 config.yaml 路径（排查用）
 
-    sc::tools::Memory *memory = nullptr;
+    sc::group::Memory *memory = nullptr;
 
     // ============ 加锁版本：调用方必须已经持有 MV_CS060_10UC_PRO_mutex ============
     // 之所以要拆开，是因为 release 里需要调用 stop：如果两者都各自加锁，
@@ -107,7 +107,7 @@ public:
      * 输入 : sc::tools::Memory* 公共内存（由 init() 注入）
      * 输出 : 无
      */
-    camera(sc::tools::Memory *memory);
+    camera(sc::group::Memory *memory);
 
     /**
      * @brief 默认构造

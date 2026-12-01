@@ -50,7 +50,7 @@ struct ThreadInfo
  *        而且需要在真正获取到stop的值的时候自己设置
  *        stop -> false
  */
-class ThreadItem
+class TOOLS_API ThreadItem
 {
 private:
 std::string name_;                            ///< 线程名称

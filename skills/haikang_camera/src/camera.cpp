@@ -108,7 +108,7 @@ std::string locateConfigFileImpl()
  *        本函数运行在技能链的工作线程里，而且服务器/虚拟机可能没有图形环境，
  *        在 init 阶段开窗口既会抛异常也可能直接终止进程。
  */
-camera::camera(sc::tools::Memory *mem)
+camera::camera(sc::group::Memory *mem)
 {
     this->memory = mem;
 

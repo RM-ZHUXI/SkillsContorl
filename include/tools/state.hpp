@@ -33,7 +33,7 @@ extern std::map<std::string,SkillInfo> TOOLS_API SC_ALL_SKILL_INFO;   ///< 所�
  * @brief 功能类
  */
 extern FindSkills findSkills;                                         ///< skill 寻找器
-extern ThreadController threadController;                             ///< 线程管理器
+extern TOOLS_API ThreadController threadController;                    ///< 线程管理器
 
 /**
  * @brief 刷新skill方法

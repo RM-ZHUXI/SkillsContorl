@@ -2,6 +2,6 @@
 
 namespace sc::group
 {
-#
+
 
 }  // namespace sc::group

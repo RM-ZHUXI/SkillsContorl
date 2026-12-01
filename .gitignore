@@ -6,6 +6,7 @@ bin/
 lib/
 logs/
 release/
+.taste-skill/
 
 calibrate/camera/*
 !calibrate/camera/.gitkeep

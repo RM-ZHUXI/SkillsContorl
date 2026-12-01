@@ -2,7 +2,7 @@
  * @file        calibrate_headeye.hpp
  * @brief       手眼标定类
  * @author      o_O a17398481273@163.com
- * @date        2026-11-09
+ * @date        2026-12-01
  * @version     1.0.0
  */
 
@@ -19,6 +19,7 @@
 #include <vector>
 
 #include <opencv2/opencv.hpp>
+#include <opencv2/calib3d.hpp>
 
 #include "tools/logger.hpp"
 #include "tools/yaml.hpp"
@@ -177,10 +178,10 @@ void setCoeffsName(std::string coeffsName);
  */
 std::string start();
 
-
-
 };
 
 } // namespace sc::functions
 
 #endif // CALIBRATE_HEADEYE_HPP
+
+

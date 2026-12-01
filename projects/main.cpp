@@ -1,7 +1,7 @@
 /**
  * @file        main.cpp
  * @brief       程序入口点，负责初始化系统并启动主循环
- * @author      时新博 a17398481273@163.com
+ * @author      o_O a17398481273@163.com
  * @date        2026-09-09
  * @version     1.0.0
  */
@@ -12,18 +12,21 @@
 #include <iostream>
 #include <string>
 #include <thread>
+#include <memory>
 #include <vector>
 #include <opencv2/opencv.hpp>
 
-#include "net/net.hpp"          
 #include "tools/tools.hpp"
 #include "functions/funcions.hpp"
+#include "group/state.hpp"
+#include "net/group_http_server.hpp"
 
 namespace tools = sc::tools;
 
 tools::Time timer;       ///< 定时器对象
 std::string configPath;  ///< 配置文件路径
 std::string autoChains;  ///< 启动后自动启动的技能链（逗号分隔，可为空）
+std::unique_ptr<sc::net::GroupHttpServer> httpServer;
 
 const std::string keys = 
     "{help h usage ? | | 输出命令行参数说明 }"
@@ -59,6 +62,15 @@ void init(int argc, char * argv[])
      * @brief 加载所有刷新并且加载所有skill
      */
     sc::tools::updateSkill();
+        sc::group::loadGroups("configs/groups.json");
+        httpServer = std::make_unique<sc::net::GroupHttpServer>(configPath);
+        if (httpServer->enabled())
+        {
+            if (httpServer->start())
+                tools::logger()->info("[main] HTTP控制台地址: {}", httpServer->consoleUrl());
+            else
+                tools::logger()->error("[main] HTTP服务启动失败");
+        }
 
     /**
      * @brief 公共内存类型注册
@@ -117,11 +129,14 @@ int main(int argc, char * argv[])
         /**
          * @brief debug
          */
-        sc::tools::logger()->debug("skill_info 总数 : {}",sc::tools::SC_ALL_SKILL_INFO.size());
-        for(auto &e : sc::tools::SC_ALL_SKILL_INFO)
-        {
-            sc::tools::logger()->debug("skill 名称 : {} url : {} load: {}",e.second.skill.name,e.second.skill.url,e.second.load);
-        }
+        // sc::tools::logger()->debug("skill_info 总数 : {}",sc::tools::SC_ALL_SKILL_INFO.size());
+        // for(auto &e : sc::tools::SC_ALL_SKILL_INFO)
+        // {
+        //     sc::tools::logger()->debug("skill 名称 : {} url : {} load: {}",e.second.skill.name,e.second.skill.url,e.second.load);
+        // }
+
+        sc::functions::Console console;
+        console.run(std::cin, std::cout);
 
 
     }
