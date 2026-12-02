@@ -2,6 +2,9 @@
 
 #include <yaml-cpp/yaml.h>
 
+#if __has_include(<opencv2/geometry/3d.hpp>)
+#include <opencv2/geometry/3d.hpp>   // OpenCV 5：projectPoints
+#endif
 #include <vector>
 
 #include "tools/logger.hpp"

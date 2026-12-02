@@ -10,7 +10,7 @@
 #ifndef MAIN_HPP
 #define MAIN_HPP
 
-#include "tools/memory.hpp"
+#include "group/memory.hpp"
 
 #if defined(_WIN32)
     #define SKILL_API extern "C" __declspec(dllexport)
@@ -22,7 +22,7 @@
  * @brief 技能初始化
  * @param memory 由 skillcontorl 注入的公共内存管理器
  */
-SKILL_API void init(sc::tools::Memory *memory);
+SKILL_API void init(sc::group::Memory *memory);
 
 /**
  * @brief 每轮调用

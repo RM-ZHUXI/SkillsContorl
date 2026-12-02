@@ -1,5 +1,7 @@
 #include "main.hpp"
 
+#include <nlohmann/json.hpp>
+
 #include "tools/logger.hpp"
 #include "tools/yaml.hpp"
 #include "math_tools.hpp"
@@ -8,7 +10,7 @@
 
 namespace
 {
-    sc::tools::Memory *mem = nullptr;
+    sc::group::Memory *mem = nullptr;
     std::unique_ptr<autoAim::Solver> solver;
     std::unique_ptr<autoAim::Tracker> tracker;
     std::chrono::steady_clock::time_point t = std::chrono::steady_clock::now();
@@ -175,7 +177,7 @@ namespace
 
 }
 
-SKILL_API void init(sc::tools::Memory *memory)
+SKILL_API void init(sc::group::Memory *memory)
 {
     if (memory == nullptr)
     {
@@ -204,16 +206,22 @@ SKILL_API void init(sc::tools::Memory *memory)
 
 SKILL_API void run()
 {
-    std::list<autoAim::Armor> armors = deserialize_armors(mem->get<std::string>("detect.result"));
+    std::string detectResult;
+    mem->get("detect.result", detectResult);
+    std::list<autoAim::Armor> armors = deserialize_armors(detectResult);
 
-    std::vector<float> q = mem->get<std::vector<float>>("gimbal.g_q");
+    std::vector<float> q;
+    mem->get("gimbal.g_q", q);
 
     /**
      * @brief 时间更新
      * 
      */
-    std::chrono::steady_clock::time_point t_now = longlong_to_time_point(mem->get<long long>("gimbal.t"));
+    long long gimbalT = 0;
+    mem->get("gimbal.t", gimbalT);
+    std::chrono::steady_clock::time_point t_now = longlong_to_time_point(gimbalT);
     if(t_now <= t)t = std::chrono::steady_clock::now();
+    else t = t_now;
 
     solver->set_R_gimbal2world(q);
 

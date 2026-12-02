@@ -23,7 +23,6 @@ find_package(spdlog REQUIRED)
 find_package(nlohmann_json REQUIRED)
 find_package(yaml-cpp REQUIRED)
 find_package(Eigen3 REQUIRED NO_MODULE)
-find_package(OpenVINO REQUIRED)
 
 if(NOT TARGET yaml-cpp::yaml-cpp)
     if(TARGET yaml-cpp)
@@ -34,6 +33,18 @@ if(NOT TARGET yaml-cpp::yaml-cpp)
 endif()
 
 set(SKILLCONTROL_TOOLS_LIB "" CACHE FILEPATH "手动指定 libtools 动态库路径（留空则自动探测）")
+set(SKILLCONTROL_GROUP_LIB "" CACHE FILEPATH "手动指定 libgroup 动态库路径（留空则自动探测）")
+if(NOT SKILLCONTROL_GROUP_LIB)
+    foreach(_cand "${SKILLCONTROL_ROOT}/build/bin/libgroup.dll" "${SKILLCONTROL_ROOT}/build/bin/libgroup.so" "${SKILLCONTROL_ROOT}/build/lib/libgroup.so")
+        if(EXISTS "${_cand}")
+            set(SKILLCONTROL_GROUP_LIB "${_cand}")
+            break()
+        endif()
+    endforeach()
+endif()
+if(NOT SKILLCONTROL_GROUP_LIB)
+    message(FATAL_ERROR "找不到 libgroup，请先构建主工程")
+endif()
 
 set(_tools_candidates
     "${SKILLCONTROL_TOOLS_LIB}"
@@ -74,6 +85,7 @@ target_include_directories(PREDICT
 target_link_libraries(PREDICT
     PUBLIC
         ${TOOLS_LIB}
+        ${SKILLCONTROL_GROUP_LIB}
         ${OpenCV_LIBS}
         fmt::fmt
         spdlog::spdlog
@@ -81,7 +93,6 @@ target_link_libraries(PREDICT
         yaml-cpp::yaml-cpp
         ${CMAKE_DL_LIBS}  
         Eigen3::Eigen
-        openvino::runtime
 )
 
 # ============================================================
