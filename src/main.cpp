@@ -13,7 +13,7 @@ namespace
      * @brief skillcontorl 注入进来的内存管理器
      * @note  只有在 init() 成功执行后才有值，run()/end() 里必须先判空
      */
-    sc::group::Memory *mem = nullptr;
+    sc::tools::Memory *mem = nullptr;
 
     /**
      * @brief gimbal 对象
@@ -45,7 +45,7 @@ namespace
  * @brief 程序初始化
  * @note  签名必须和 include/main.hpp 的声明、以及宿主查找的 "init" 导出名完全一致
  */
-SKILL_API void init(sc::group::Memory *memory)
+SKILL_API void init(sc::tools::Memory *memory)
 {
     if (memory == nullptr)
     {
@@ -82,6 +82,9 @@ SKILL_API void init(sc::group::Memory *memory)
     mem->insertOrAssign<double>("aim.dpitch", 0.0);
     mem->insertOrAssign<bool>("aim.shoot", false);
     
+    mem->insertOrAssign<double>("gimbal.last_dyaw",0.0);
+    mem->insertOrAssign<double>("gimbal.last_dpitch",0.0);
+
     mem->insertOrAssign<float>("gimbal.yaw_rad", 0);     
     mem->insertOrAssign<float>("gimbal.pitch_rad", 0);
     mem->insertOrAssign<float>("gimbal.pitch_deg", 0);     
@@ -164,27 +167,58 @@ SKILL_API void run()
      * @brief 发送数据
      * 
      */
-    double dyaw   = 0.0;
-    double dpitch = 0.0;
-    mem->get("aim.dyaw", dyaw);
-    mem->get("aim.dpitch", dpitch);
+    double dyaw = mem->get<double>("aim.dyaw");
+    double dpitch = mem->get<double>("aim.dpitch");
+    double control = mem->get<bool>("aim.shoot");
+    double last_dyaw = mem->get<double>("gimbal.last_dyaw");
+    double last_dpitch = mem->get<double>("gimbal.last_dpitch");
+
+    if(last_dyaw <=0.01)last_dyaw = dyaw;
+    if(last_dpitch <=0.01)last_dpitch = dpitch;
 
     if(pack.mode == 0)
     {
-        gimbal->sendControl(0, 0.0f, 0.0f);
+        gimbal->sendControl(0,(float)dyaw,(float)dpitch);
+        last_dpitch = 0;
+        last_dyaw = 0;
     }
     else if(pack.mode == 1)
     {
-        // 限制单次步进，剩余量由 decision 每 50ms 重算
-        float dy = (float)dyaw;
-        float dp = (float)dpitch;
-        if(dy > 0.01f)       dy = 0.01f;
-        else if(dy < -0.01f) dy = -0.01f;
-        if(dp > 0.01f)       dp = 0.01f;
-        else if(dp < -0.01f) dp = -0.01f;
-
+        auto signStep = [](double &v, float step) -> float { 
+            
+            if(abs(v) <= 0.01)
+            {
+                v = 0;
+                return 0.0f;
+            }
+            if(abs(v) >= step)
+            {
+                if(v < 0)
+                {
+                    v += step;
+                    return -step;
+                }
+                else
+                {
+                    v -= step;
+                    return step;
+                }
+            } 
+            else
+            {
+                v = 0;
+                return v;
+            }
+            return 0.0f;
+        };
+        float dy = signStep(last_dyaw, 0.01f);
+        float dp = signStep(last_dpitch, 0.01f);
+        sc::tools::logger()->debug("org last_dyaw:{} last_dpitch:{}",last_dyaw,last_dpitch);
         sc::tools::logger()->debug("send dy:{} dp:{}",dy,dp);
-        if(!gimbal->sendControl(1, dy, dp))
+
+        mem->insertOrAssign<double>("gimbal.last_dyaw",last_dyaw);
+        mem->insertOrAssign<double>("gimbal.last_dpitch",last_dpitch);
+        if(!gimbal->sendControl((uint8_t)1,(float)dy,(float)dp))
         {
             sc::tools::logger()->error("[gimbal] 数据传输错误");
         }
