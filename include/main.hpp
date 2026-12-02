@@ -16,7 +16,7 @@
  * @param memory 宿主注入的公共内存
  * @note  相机打不开时本函数抛异常，宿主会把整条技能链标记为启动失败
  */
-SKILL_API void init(sc::tools::Memory *memory);
+SKILL_API void init(sc::group::Memory *memory);
 
 /**
  * @brief 每轮调用一次：取一帧写进公共内存的 "image" 键

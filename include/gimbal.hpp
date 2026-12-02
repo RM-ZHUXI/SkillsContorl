@@ -128,7 +128,11 @@ private:
 
     std::string port_name_; ///< 串口名称
     int baudrate_;          ///< 波特率
-    int fd_{-1};            ///< Linux 串口文件描述符 (File Descriptor)，初始化为 -1 表示未打开或打开失败
+    #ifdef _WIN32
+void * handle_{nullptr}; ///< Windows 串口句柄 (HANDLE)
+#else
+int fd_{-1};             ///< Linux 串口文件描述符 (File Descriptor)，初始化为 -1 表示未打开或打开失败
+#endif
 
     // 接收缓冲区
     uint8_t rx_buffer_[2048];

@@ -3,5 +3,6 @@
     "description" : "步兵上下位机通讯",
     "version" : "1.0.0",
     "author" : ["o_O"],
-    "url" : "build\\bin\\libGIMBAL_SKILL"
+    "url" : "build\\bin\\libGIMBAL_SKILL",
+    "config" : "config.yaml"
 }

@@ -38,9 +38,23 @@ endif()
 # 定位框架库 libtools (仅针对 Linux)
 # ============================================================
 set(SKILLCONTROL_TOOLS_LIB "" CACHE FILEPATH "手动指定 libtools 动态库路径（留空则自动探测）")
+set(SKILLCONTROL_GROUP_LIB "" CACHE FILEPATH "手动指定 libgroup 动态库路径（留空则自动探测）")
+if(NOT SKILLCONTROL_GROUP_LIB)
+    foreach(_cand "${SKILLCONTROL_ROOT}/build/bin/libgroup.dll" "${SKILLCONTROL_ROOT}/build/bin/libgroup.so" "${SKILLCONTROL_ROOT}/build/lib/libgroup.so")
+        if(EXISTS "${_cand}")
+            set(SKILLCONTROL_GROUP_LIB "${_cand}")
+            break()
+        endif()
+    endforeach()
+endif()
+if(NOT SKILLCONTROL_GROUP_LIB)
+    message(FATAL_ERROR "找不到 libgroup，请先构建主工程")
+endif()
 
 set(_tools_candidates "${SKILLCONTROL_TOOLS_LIB}")
 list(APPEND _tools_candidates
+    "${SKILLCONTROL_ROOT}/libtools.dll"             # 发布布局 Windows
+    "${SKILLCONTROL_ROOT}/build/bin/libtools.dll"   # 源码树 Windows
     "${SKILLCONTROL_ROOT}/libtools.so"              # 发布布局
     "${SKILLCONTROL_ROOT}/build/bin/libtools.so"    # 源码树 bin/
     "${SKILLCONTROL_ROOT}/build/lib/libtools.so"    # 源码树 lib/
@@ -82,6 +96,7 @@ target_include_directories(GIMBAL_SKILL
 target_link_libraries(GIMBAL_SKILL
     PUBLIC
         ${TOOLS_LIB}
+        ${SKILLCONTROL_GROUP_LIB}
         ${OpenCV_LIBS}
         fmt::fmt
         spdlog::spdlog

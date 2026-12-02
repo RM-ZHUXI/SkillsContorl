@@ -1,7 +1,13 @@
 #include "gimbal.hpp"
+
+#ifdef _WIN32
+#include <windows.h>
+#else
 #include <fcntl.h>
 #include <unistd.h>
 #include <termios.h>
+#endif
+
 #include <cstring>
 #include <iostream>
 
@@ -42,10 +48,59 @@ Gimbal::~Gimbal()
 
 bool Gimbal::openPort()
 {
+#ifdef _WIN32
+    std::string path = port_name_;
+    if (path.rfind("\\\\.\\", 0) != 0) path = "\\\\.\\" + path;
+
+    HANDLE h = CreateFileA(
+        path.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (h == INVALID_HANDLE_VALUE)
+    {
+        sc::tools::logger()->error("[Gimbal] CreateFile 失败: {} (GetLastError={})",
+                                   path, static_cast<unsigned long>(GetLastError()));
+        return false;
+    }
+
+    DCB dcb{};
+    dcb.DCBlength = sizeof(DCB);
+    if (!GetCommState(h, &dcb))
+    {
+        CloseHandle(h);
+        return false;
+    }
+
+    dcb.BaudRate = static_cast<DWORD>(baudrate_);
+    dcb.ByteSize = 8;
+    dcb.Parity = NOPARITY;
+    dcb.StopBits = ONESTOPBIT;
+    dcb.fBinary = TRUE;
+    dcb.fParity = FALSE;
+    dcb.fOutxCtsFlow = FALSE;
+    dcb.fOutxDsrFlow = FALSE;
+    dcb.fDtrControl = DTR_CONTROL_DISABLE;
+    dcb.fDsrSensitivity = FALSE;
+    dcb.fOutX = FALSE;
+    dcb.fInX = FALSE;
+    dcb.fRtsControl = RTS_CONTROL_DISABLE;
+    if (!SetCommState(h, &dcb))
+    {
+        CloseHandle(h);
+        return false;
+    }
+
+    COMMTIMEOUTS timeouts{};
+    timeouts.ReadIntervalTimeout = MAXDWORD;  // 有数据立即返回，无数据立即返回 0
+    timeouts.ReadTotalTimeoutMultiplier = 0;
+    timeouts.ReadTotalTimeoutConstant = 0;
+    timeouts.WriteTotalTimeoutMultiplier = 0;
+    timeouts.WriteTotalTimeoutConstant = 100;
+    SetCommTimeouts(h, &timeouts);
+
+    handle_ = h;
+    return true;
+#else
     fd_ = open(port_name_.c_str(), O_RDWR | O_NOCTTY | O_NDELAY);
     if (fd_ == -1) return false;
-    
-    //cfcntl(fd_, F_SETFL, 0); // 恢复阻塞模式 
 
     struct termios options;
     tcgetattr(fd_, &options);
@@ -74,28 +129,46 @@ bool Gimbal::openPort()
 
     tcsetattr(fd_, TCSANOW, &options);
     return true;
+#endif
 }
 
 void Gimbal::closePort()
 {
+#ifdef _WIN32
+    if (handle_ != nullptr)
+    {
+        CloseHandle(static_cast<HANDLE>(handle_));
+        handle_ = nullptr;
+    }
+#else
     if (fd_ != -1)
     {
         close(fd_);
         fd_ = -1;
     }
+#endif
 }
 
 void Gimbal::receive()
 {
+#ifdef _WIN32
+    if (handle_ == nullptr) return;
+
+    DWORD bytes_read = 0;
+    if (!ReadFile(static_cast<HANDLE>(handle_), rx_buffer_ + rx_len_,
+                  static_cast<DWORD>(sizeof(rx_buffer_) - rx_len_), &bytes_read, nullptr))
+        return;
+    if (bytes_read == 0) return;
+    rx_len_ += static_cast<size_t>(bytes_read);
+#else
     if (fd_ == -1) return;
 
-    // 1. 读取新数据到缓冲区尾部
     int bytes_read = read(fd_, rx_buffer_ + rx_len_, sizeof(rx_buffer_) - rx_len_);
     if (bytes_read <= 0) return;
-    
     rx_len_ += bytes_read;
+#endif
 
-    // 2. 解析缓冲区数据
+    // 解析缓冲区数据
     parseBuffer();
 }
 
@@ -134,7 +207,11 @@ void Gimbal::parseBuffer()
 
 bool Gimbal::sendControl(uint8_t mode, float yaw_d, float pitch_d)
 {
+#ifdef _WIN32
+    if (handle_ == nullptr) return false;
+#else
     if (fd_ == -1) return false;
+#endif
 
     ControlPacket packet;
     packet.head[0] = 0x5A; // 'Z'
@@ -148,8 +225,16 @@ bool Gimbal::sendControl(uint8_t mode, float yaw_d, float pitch_d)
     packet.crc16[0] = crc & 0xFF;        // 低字节
     packet.crc16[1] = (crc >> 8) & 0xFF; // 高字节
 
+#ifdef _WIN32
+    DWORD written = 0;
+    if (!WriteFile(static_cast<HANDLE>(handle_), &packet, sizeof(ControlPacket),
+                   &written, nullptr))
+        return false;
+    return written == sizeof(ControlPacket);
+#else
     ssize_t written = write(fd_, &packet, sizeof(ControlPacket));
     return written == sizeof(ControlPacket);
+#endif
 }
 
 bool Gimbal::online() const
