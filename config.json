@@ -3,5 +3,6 @@
     "description" : "决策器",
     "version" : "1.0.0",
     "author" : ["o_O"],
-    "url" : "build\\bin\\libDECISION"
+    "url" : "build\\bin\\libDECISION",
+    "config" : "config.yaml"
 }

@@ -1,5 +1,7 @@
 #include "main.hpp"
 
+#include <nlohmann/json.hpp>
+
 #include "tools/logger.hpp"
 #include "tools/yaml.hpp"
 #include "solver.hpp"
@@ -11,7 +13,7 @@
 
 namespace
 {
-    sc::tools::Memory *mem = nullptr;
+    sc::group::Memory *mem = nullptr;
     std::unique_ptr<autoAim::Solver> solver;
     std::unique_ptr<autoAim::Aimer> aimer;
     std::chrono::steady_clock::time_point t = std::chrono::steady_clock::now();
@@ -180,7 +182,7 @@ namespace
 }
 
 
-SKILL_API void init(sc::tools::Memory *memory)
+SKILL_API void init(sc::group::Memory *memory)
 {
     if (memory == nullptr)
     {
@@ -217,22 +219,30 @@ SKILL_API void init(sc::tools::Memory *memory)
 
 SKILL_API void run()
 {
-    std::list<autoAim::Armor> armors = deserialize_armors(mem->get<std::string>("detect.result"));
+    std::string detectResult;
+    mem->get("detect.result", detectResult);
+    std::list<autoAim::Armor> armors = deserialize_armors(detectResult);
 
-    std::vector<float> q = mem->get<std::vector<float>>("gimbal.g_q");
+    std::vector<float> q;
+    mem->get("gimbal.g_q", q);
 
     /**
      * @brief 时间更新
      * 
      */
-    std::chrono::steady_clock::time_point t_now = longlong_to_time_point(mem->get<long long>("gimbal.t"));
+    long long gimbalT = 0;
+    mem->get("gimbal.t", gimbalT);
+    std::chrono::steady_clock::time_point t_now = longlong_to_time_point(gimbalT);
     if(t_now <= t)t = std::chrono::steady_clock::now();
+    else t = t_now;
 
     solver->set_R_gimbal2world(q);
 
     Eigen::Vector3d gimbal_pos = tools::eulers(solver->R_gimbal2world(), 2, 1, 0);
 
-    std::list<autoAim::Target> targets = deserialize_targets(mem->get<std::string>("predict.result"));
+    std::string predictResult;
+    mem->get("predict.result", predictResult);
+    std::list<autoAim::Target> targets = deserialize_targets(predictResult);
 
     auto command = aimer->aim(targets, t, 22);
 
@@ -243,10 +253,13 @@ SKILL_API void run()
     Eigen::Vector3d gimbal_ypr = tools::eulers(solver->R_gimbal2world(), 2, 1, 0);
     double gimbal_yaw   = gimbal_ypr[0];
     double gimbal_pitch = gimbal_ypr[1];
-    double dyaw   = tools::limit_rad(command.yaw   - gimbal_yaw);  
-    double dpitch = command.pitch - gimbal_pitch; 
-    
-    
+    double dyaw   = 0.0;
+    double dpitch = 0.0;
+    if (command.control)
+    {
+        dyaw   = tools::limit_rad(command.yaw   - gimbal_yaw);
+        dpitch = command.pitch - gimbal_pitch;
+    }
     mem->insertOrAssign<double>("aim.dyaw", dyaw);
     mem->insertOrAssign<double>("aim.dpitch", dpitch);
     mem->insertOrAssign<bool>("aim.shoot", false);
@@ -254,7 +267,8 @@ SKILL_API void run()
 
     if (debug)
     {
-        cv::Mat image = mem->get<cv::Mat>("image");
+        cv::Mat image;
+        mem->get("image", image);
         if (image.empty())
         {
             sc::tools::logger()->warn("[decision] debug：取不到 image，跳过绘制");
