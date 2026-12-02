@@ -1,7 +1,7 @@
 /**
  * @file        http.hpp
  * @brief       http服务器(多线程)net头文件
- * @author      时新博 a17398481273@163.com
+ * @author      o_O a17398481273@163.com
  * @date        2026-09-13
  * @version     1.0.0
  */

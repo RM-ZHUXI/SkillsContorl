@@ -13,6 +13,8 @@
 #include "tools/state.hpp"
 #include "memory.hpp"
 
+#include <atomic>
+
 namespace sc::group { class SkillGroup; }
 
 namespace sc::group
@@ -33,8 +35,8 @@ enum SkillListMode
 struct SkillListInfo
 {
     std::string name;                                       ///< 名称(唯一ID)
-    SkillListMode mode = SkillListMode::once;               ///< 模式 once / while
-    int         interval = 1000;                            ///< while 轮间隔(毫秒)，0 = 不等待，<0 按 0
+    SkillListMode mode = SkillListMode::loop;               ///< 模式 once / loop（新建默认 loop）
+    int         interval = 50;                              ///< while 轮间隔(毫秒)，0 = 不等待，<0 按 0（新建默认 50）
     std::vector<tools::SkillInfo*> skills;                  ///< 技能列表(按顺序执行)
     
     std::string threadName;                                 ///< 线程池所对应的名称/如果后面reset了name但是threadName不变
@@ -49,7 +51,7 @@ private:
 SkillListInfo info_;              ///< skill信息
 SkillGroup* group_;               ///< 所属group
 
-int         time  = 0;            ///< 时间
+std::atomic<int> time{0};         ///< 上一次 runOnce 的耗时(µs)
 std::string error;                ///< 上一次错误情况
 std::mutex  mtx_error;            ///< 错误情况互斥锁     
 private:
@@ -207,6 +209,14 @@ std::string getError()
 {
     std::lock_guard<std::mutex> lk(mtx_error);
     return error;
+}
+
+/**
+ * @brief 上一次 runOnce 的耗时（微秒；0 = 还没跑过）
+ */
+int getTime() const
+{
+    return time.load();
 }
 
 /**

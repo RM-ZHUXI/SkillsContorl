@@ -95,7 +95,10 @@ void SkillList::func(tools::ThreadInfo* input)
 
     if(once)
     {
+        const auto runStart = SteadyClock::now();
         runOnce(input);
+        this->time = static_cast<int>(
+            std::chrono::duration_cast<std::chrono::microseconds>(SteadyClock::now() - runStart).count());
     }
     else
     {
@@ -123,11 +126,12 @@ void SkillList::func(tools::ThreadInfo* input)
             // 记录结束时间
             const auto roundEnd = SteadyClock::now();
 
-            // 计算时间差
+            // 计算时间差（毫秒用于调度，微秒用于展示）
             const int runOnceTime = std::chrono::duration_cast<std::chrono::milliseconds>(roundEnd - roundStart).count();
             prev = roundStart;
 
-            this->time = runOnceTime;
+            this->time = static_cast<int>(
+                std::chrono::duration_cast<std::chrono::microseconds>(roundEnd - roundStart).count());
             
             //logger()->info("[runthread] {} runOnce 耗时 {} ms", name, runOnceTime);
             // 判断时间

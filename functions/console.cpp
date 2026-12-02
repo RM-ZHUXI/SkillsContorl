@@ -146,13 +146,25 @@ void printGroup(std::ostream& output, const nlohmann::json& item)
     }
 }
 
+/// 把微秒格式化成 "850us" / "12.3ms"
+std::string formatTime(int us)
+{
+    if (us <= 0) return "0us";
+    if (us < 1000) return std::to_string(us) + "us";
+
+    char buf[32];
+    std::snprintf(buf, sizeof(buf), "%.1fms", us / 1000.0);
+    return buf;
+}
+
 void printList(std::ostream& output, sc::group::SkillList& list)
 {
     const auto& info = list.getInfo();
     output << "List: " << info.name << '\n'
            << "  mode: " << (info.mode == sc::group::SkillListMode::once ? "once" : "loop") << '\n'
            << "  interval: " << info.interval << " ms\n"
-           << "  running: " << (list.isRun() ? "true" : "false") << '\n';
+           << "  running: " << (list.isRun() ? "true" : "false") << '\n'
+           << "  last run: " << formatTime(list.getTime()) << '\n';
     if (info.skills.empty())
     {
         output << "  Skill: 0\n";
@@ -251,7 +263,8 @@ void printRuntimeStatus(std::ostream& output)
                    << info.name
                    << "  mode=" << (info.mode == sc::group::SkillListMode::once ? "once" : "loop")
                    << "  interval=" << info.interval << "ms"
-                   << "  skills=" << info.skills.size();
+                   << "  skills=" << info.skills.size()
+                   << "  time=" << formatTime(it->second.getTime());
             if (!err.empty()) output << "  错误: " << err;
             output << '\n';
         }

@@ -2,7 +2,7 @@
     {
         "lists": [
             {
-                "interval": 100,
+                "interval": 20,
                 "mode": "loop",
                 "name": "capture",
                 "skills": [
@@ -18,7 +18,7 @@
                 ]
             },
             {
-                "interval": 100,
+                "interval": 20,
                 "mode": "loop",
                 "name": "test",
                 "skills": [
@@ -35,5 +35,76 @@
             }
         ],
         "name": "camera"
+    },
+    {
+        "lists": [
+            {
+                "interval": 50,
+                "mode": "loop",
+                "name": "camera",
+                "skills": [
+                    {
+                        "author": [
+                            "sxb"
+                        ],
+                        "description": "海康相机采集：MV-CS060-10UC-PRO(USB3) 取流，每轮把一帧写进公共内存的 image 键，不弹窗、不存图",
+                        "name": "haikang_camera",
+                        "url": "skills\\haikang_camera\\build\\bin\\libHAIKANG_CAMERA.dll",
+                        "version": "1.0.5"
+                    }
+                ]
+            },
+            {
+                "interval": 50,
+                "mode": "loop",
+                "name": "detect",
+                "skills": [
+                    {
+                        "author": [
+                            "o_O"
+                        ],
+                        "description": "识别器",
+                        "name": "detect",
+                        "url": "skills\\detect\\build\\bin\\libDETECT.dll",
+                        "version": "1.0.0"
+                    },
+                    {
+                        "author": [
+                            "o_O"
+                        ],
+                        "description": "预测器（26赛季同济代码迁移）",
+                        "name": "predict",
+                        "url": "skills\\predict\\build\\bin\\libPREDICT.dll",
+                        "version": "1.0.0"
+                    },
+                    {
+                        "author": [
+                            "o_O"
+                        ],
+                        "description": "决策器",
+                        "name": "decision_26",
+                        "url": "skills\\decision\\build\\bin\\libDECISION.dll",
+                        "version": "1.0.0"
+                    }
+                ]
+            },
+            {
+                "interval": 50,
+                "mode": "loop",
+                "name": "detect.test",
+                "skills": [
+                    {
+                        "author": [
+                            "sxb"
+                        ],
+                        "description": "图像展示 : 读取图(默认键 image),适应标定程序,空格保存图片保存到(/calibrate/camera)",
+                        "name": "camera_test",
+                        "url": "skills\\camera_test\\build\\bin\\libCAMERA_TEST.dll",
+                        "version": "1.5.0"
+                    }
+                ]
+            }
+        ],
+        "name": "detect"
     }
 ]

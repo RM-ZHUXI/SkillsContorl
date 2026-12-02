@@ -1,3 +1,11 @@
+/**
+ * @file        http.hpp
+ * @brief       http服务器(多线程)net头文件
+ * @author      o_O a17398481273@163.com
+ * @date        2026-12-02
+ * @version     1.0.0
+ */
+
 #ifndef GROUP_HTTP_SERVER_HPP
 #define GROUP_HTTP_SERVER_HPP
 
@@ -42,6 +50,10 @@ private:
 
     // ---------------- group / list ----------------
     void getSkills(std::string, HttpHand&);
+    void getSkillConfig(std::string, HttpHand&);
+    void saveSkillConfig(std::string, HttpHand&);
+    void getCommonConfig(std::string, HttpHand&);
+    void saveCommonConfig(std::string, HttpHand&);
     void getGroups(std::string, HttpHand&);
     void getGroup(std::string, HttpHand&);
     void getMemory(std::string, HttpHand&);

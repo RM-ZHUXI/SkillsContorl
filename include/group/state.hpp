@@ -2,7 +2,7 @@
  * @file        state.hpp
  * @brief       group组状态管理器,负责上层封装,整体状态管理
  * @author      o_O a17398481273@163.com
- * @date        2026-11-27
+ * @date        2026-12-02
  */
 
 #ifndef GROUP_STATE_HPP
@@ -28,6 +28,43 @@ namespace sc::group
      * @brief 获取全部Skill信息
      */
     json TOOLS_API getSkillsInfoJson();
+
+    /**
+     * @brief 读取指定 skill 的 YAML 配置文件内容
+     * @param name skill 名称
+     * @return 文件内容；skill 不存在或读取失败返回空串
+     */
+    std::string TOOLS_API getSkillConfigText(const std::string& name);
+
+    /**
+     * @brief 覆盖写入指定 skill 的 YAML 配置文件
+     * @param name    skill 名称
+     * @param content 新的 YAML 文本
+     * @param error   失败原因
+     * @return true 写入成功
+     * @note  写入前会校验 YAML 能否解析；先写临时文件再原子替换
+     */
+    bool TOOLS_API saveSkillConfigText(const std::string& name,
+                                    const std::string& content,
+                                    std::string& error);
+
+    /**
+     * @brief 技能公共配置文件路径
+     * @return configs/config.yaml 里的 common_configPath；缺省 "skills/config.yaml"
+     */
+    std::string TOOLS_API getCommonConfigPath();
+
+    /**
+     * @brief 读取技能公共配置文件内容
+     */
+    std::string TOOLS_API getCommonConfigText();
+
+    /**
+     * @brief 覆盖写入技能公共配置文件
+     * @param content 新 YAML 文本
+     * @param error   失败原因
+     */
+    bool TOOLS_API saveCommonConfigText(const std::string& content, std::string& error);
 
     /**
      * @brief 获取指定Group memory的键名、类型和大小
@@ -82,13 +119,14 @@ namespace sc::group
     json item;
     auto temp = tools::SC_ALL_SKILL_INFO.find(name);
     if(temp == tools::SC_ALL_SKILL_INFO.end())
-        return item;
+    return item;
 
     item["name"] = temp->second.skill.name;
     item["author"] = temp->second.skill.author;
     item["description"] = temp->second.skill.description;
     item["url"] = temp->second.skill.url;
     item["version"] = temp->second.skill.version;
+    item["config"] = temp->second.skill.config;
     return std::move(item);
     }
 
@@ -105,6 +143,7 @@ namespace sc::group
     item["description"] = skill->skill.description;
     item["url"] = skill->skill.url;
     item["version"] = skill->skill.version;
+    item["config"] = skill->skill.config;
     return std::move(item);
     }
 
@@ -118,12 +157,12 @@ namespace sc::group
     json item = json::array();
     auto temp = tools::SC_ALL_SKILL_INFO.find(name);
     if(temp == tools::SC_ALL_SKILL_INFO.end())
-        return item;
+    return item;
 
     for(auto &e:temp->second.used)
     {
-        if(e.second)
-            item.push_back(e.first->name());
+    if(e.second)
+        item.push_back(e.first->name());
     }
     return std::move(item);
     }
@@ -138,8 +177,8 @@ namespace sc::group
     json item = json::array();
     for(auto &e:skill->used)
     {
-        if(e.second)
-            item.push_back(e.first->name());
+    if(e.second)
+        item.push_back(e.first->name());
     }
     return std::move(item);
     }
@@ -203,7 +242,7 @@ namespace sc::group
     json skillArray = json::array();
     for(auto &e:list->skills)
     {
-        skillArray.push_back(getSkillInfoJson(e));
+    skillArray.push_back(getSkillInfoJson(e));
     }
 
     item["skills"] = skillArray;
@@ -234,7 +273,7 @@ namespace sc::group
     json item;
     auto temp = group.find(name);
     if(temp == group.end())
-        return item;
+    return item;
 
     item["name"] = temp->second.name();
 
@@ -242,7 +281,7 @@ namespace sc::group
 
     for(auto e = temp->second.begin();e != temp->second.end();e++)
     {
-        groupArray.push_back(getListInfoJson(&e->second.getInfo()));
+    groupArray.push_back(getListInfoJson(&e->second.getInfo()));
     }
 
     item["lists"] = std::move(groupArray);
@@ -265,7 +304,7 @@ namespace sc::group
 
     for(auto e = group->begin();e != group->end();e++)
     {
-        groupArray.push_back(getListInfoJson(&e->second.getInfo()));
+    groupArray.push_back(getListInfoJson(&e->second.getInfo()));
     }
 
     item["lists"] = std::move(groupArray);
@@ -290,7 +329,7 @@ namespace sc::group
      */
     inline std::string getGroupInfoJsonStr(const SkillGroup* group)
     {
-        return getGroupInfoJson(group).dump(4);
+    return getGroupInfoJson(group).dump(4);
     }
 
 } // namespace sc::group

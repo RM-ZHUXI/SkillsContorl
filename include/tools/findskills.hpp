@@ -2,7 +2,7 @@
  * @file        findskills.hpp
  * @brief       skills查找工具头文件,只需负责把查找出来的文件写入skills_file并且保留上一次的SkillInfo
  * @author      o_O a17398481273@163.com
- * @date        2026-11-17
+ * @date        2026-12-02
  */
 #ifndef FINDSKILLS_HPP
 #define FINDSKILLS_HPP
@@ -32,7 +32,8 @@ struct SkillConfigInfo
     std::string description = "";                                    ///< 描述
     std::string version = "";                                        ///< 版本
     std::string url = "";                                            ///< 运行开始dll库链接位置
-    std::vector<std::string> author;                                 ///< 作者                               
+    std::vector<std::string> author;                                 ///< 作者  
+    std::string config = "";                                         ///< 配置文件位置                             
 };
 
 

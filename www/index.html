@@ -197,6 +197,21 @@
   table.mem td.key,table.mem td.type{font-family:"IBM Plex Mono",monospace;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   table.mem td.key{max-width:150px}
   table.mem td.type{max-width:150px;color:var(--muted)}
+  .modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(19,20,22,.35)}
+  .modal[hidden]{display:none}
+  .modal-card{width:min(760px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;gap:12px;padding:20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sheet)}
+  .modal-head{display:flex;align-items:center;gap:8px}
+  .cfg-text{width:100%;min-height:280px;height:52vh;resize:vertical;padding:12px;border:1px solid var(--border);border-radius:var(--radius-control);background:var(--surface);font-size:13px;line-height:1.55;color:var(--text)}
+  .skill-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule)}
+  .skill-row:last-child{border-bottom:0}
+  .skill-name{font-size:14px;font-weight:600}
+  .skill-sub{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .skill-path{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  .toasts{position:fixed;right:20px;bottom:20px;z-index:120;display:flex;flex-direction:column;gap:8px;max-width:min(380px,calc(100vw - 32px))}
+  .toast-item{padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-left:2px solid var(--control);border-radius:var(--radius-control);font-size:13px;line-height:1.45;color:var(--text)}
+  .toast-item.err{border-left-color:var(--negative)}
+  .toast-item.ok{border-left-color:var(--positive)}
+  @media (max-width:600px){.modal{padding:12px}.modal-card{padding:16px}.cfg-text{height:55vh}}
   @media (max-width:1100px){
     .overview-grid{grid-template-columns:1fr}
     .detail-panel{position:static}
@@ -249,6 +264,7 @@
     </div>
     <nav class="nav" aria-label="主导航">
       <button class="nav-item active" data-view="run">运行</button>
+      <button class="nav-item" data-view="skills">技能</button>
       <button class="nav-item" data-view="calib">标定</button>
     </nav>
     <div class="side-foot"><span class="dot on"></span><span class="mono" id="httpLabel">HTTP</span></div>
@@ -375,8 +391,55 @@
         </section>
       </div>
     </section>
+
+    <section id="view-skills" class="view" hidden>
+      <div class="title-row">
+        <div class="title-main">
+          <h1>技能</h1>
+          <div class="subline"><span class="small muted">编辑 skill 的 YAML 配置文件，保存后立即写入</span></div>
+        </div>
+      </div>
+      <section class="panel" style="margin-bottom:var(--gap)">
+        <div class="panel-head">
+          <h2>公共配置</h2>
+          <span class="grow"></span>
+          <span id="commonPath" class="small muted mono skill-path">读取中…</span>
+          <button class="btn btn-secondary btn-sm" onclick="openCommonConfig()">编辑公共配置</button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Skills</h2>
+          <span class="grow"></span>
+          <span id="skillsMeta" class="small muted"></span>
+        </div>
+        <div id="skillsList"></div>
+      </section>
+    </section>
   </main>
 </div>
+
+<div id="cfgModal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cfgTitle">
+    <div class="modal-head">
+      <h2 id="cfgTitle">编辑配置</h2>
+      <span class="grow"></span>
+      <button class="icon-btn" onclick="closeSkillConfig()" aria-label="关闭">
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+          <path d="M1 1l8 8M9 1L1 9" stroke="currentColor" stroke-width="1.4"/>
+        </svg>
+      </button>
+    </div>
+    <p class="small muted mono skill-path" id="cfgPath"></p>
+    <textarea id="cfgText" class="cfg-text mono" spellcheck="false"></textarea>
+    <div class="row-actions" style="justify-content:flex-end">
+      <button class="btn btn-secondary" onclick="closeSkillConfig()">取消</button>
+      <button class="btn btn-primary" onclick="saveSkillConfig()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
 
 <script>
 const state = {
@@ -395,11 +458,30 @@ function esc(s){
     .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
+function fmtTime(us){
+  us = Number(us || 0);
+  if (us <= 0) return '0us';
+  if (us < 1000) return us + 'us';
+  return (us / 1000).toFixed(1) + 'ms';
+}
+
 function toast(text, kind){
   const el = document.getElementById('msg');
   el.textContent = text || '';
   el.className = 'small ' + (kind || '');
   if (text) setTimeout(() => { if (el.textContent === text) { el.textContent = ''; el.className = 'small'; } }, 4000);
+}
+
+function notify(text, kind){
+  const box = document.getElementById('toasts');
+  if (!box) return;
+
+  const item = document.createElement('div');
+  item.className = 'toast-item ' + (kind || '');
+  item.textContent = text;
+  box.appendChild(item);
+
+  setTimeout(() => item.remove(), 1500);
 }
 
 async function api(path, body){
@@ -544,7 +626,7 @@ function renderLive(){
         <span class="dot ${st.dot}"></span>
         <div class="live-name">
           <b>${esc(l.name)}</b>
-          <span class="meta mono">${esc(l.mode)} · ${l.interval}ms · ${l.skills.length} skill</span>
+          <span class="meta mono js-meta" data-g="${esc(run.name)}" data-l="${esc(l.name)}">${esc(l.mode)} · ${l.interval}ms · ${l.skills.length} skill · 上次 ${fmtTime(l.time)}</span>
         </div>
         <span class="pill ${st.pill}">${st.text}</span>
         <div class="row-actions">
@@ -600,7 +682,7 @@ function renderGroups(){
           <span class="dot ${st.dot}"></span>
           <div class="list-main">
             <span class="list-name">${esc(l.name)}</span>
-            <span class="list-meta mono">${esc(l.mode)} · ${l.interval}ms · ${l.skills.length} skill</span>
+            <span class="list-meta mono js-meta" data-g="${esc(g.name)}" data-l="${esc(l.name)}">${esc(l.mode)} · ${l.interval}ms · ${l.skills.length} skill · 上次 ${fmtTime(l.time)}</span>
           </div>
           <span class="pill ${st.pill}">${st.text}</span>
           <div class="row-actions">
@@ -705,6 +787,10 @@ function renderDetail(){
       <input id="selInterval" class="input" type="number" min="0" value="${l.interval}" ${locked ? 'disabled' : ''}>
       <span class="small muted">ms</span>
     </div>
+    <div class="kv">
+      <span class="kv-label">上次耗时</span>
+      <span class="mono" id="detailTime">${fmtTime(l.time)}</span>
+    </div>
     <div class="row-actions">
       <button class="btn btn-secondary btn-sm" onclick="saveListSettings()" ${locked ? 'disabled' : ''}>保存设置</button>
     </div>
@@ -767,9 +853,38 @@ function renderAll(){
 async function refresh(){
   await fetchData();
   ensureSelection();
-  lastSig = JSON.stringify(state.groups);
+  lastSig = structuralSig(state.groups);
   renderAll();
   await loadSelMemory();
+}
+
+/** 只包含「结构」字段的签名；time 每轮都变，不参与整块重绘 */
+function structuralSig(groups){
+  return JSON.stringify(groups.map(g => ({
+    name: g.name,
+    running: g.running,
+    runningCount: g.runningCount,
+    totalCount: g.totalCount,
+    lists: g.lists.map(l => ({
+      name: l.name, mode: l.mode, interval: l.interval,
+      running: l.running, error: l.error, skills: l.skills
+    }))
+  })));
+}
+
+/** 只更新「上次耗时」文本，避免每 100ms 重建 DOM */
+function updateTimes(){
+  document.querySelectorAll('.js-meta').forEach(el => {
+    const g = state.groups.find(x => x.name === el.dataset.g);
+    const l = g && g.lists.find(x => x.name === el.dataset.l);
+    if (l) el.textContent = l.mode + ' · ' + l.interval + 'ms · ' + l.skills.length + ' skill · 上次 ' + fmtTime(l.time);
+  });
+
+  const dt = document.getElementById('detailTime');
+  if (dt){
+    const l = listOf();
+    if (l) dt.textContent = fmtTime(l.time);
+  }
 }
 
 async function loadSelMemory(){
@@ -964,9 +1079,109 @@ function showView(view){
   state.view = view;
   document.getElementById('view-run').hidden = view !== 'run';
   document.getElementById('view-calib').hidden = view !== 'calib';
+  document.getElementById('view-skills').hidden = view !== 'skills';
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
-  document.getElementById('crumbView').textContent = view === 'run' ? '运行' : '标定';
+  const names = { run: '运行', skills: '技能', calib: '标定' };
+  document.getElementById('crumbView').textContent = names[view] || '运行';
   if (view === 'calib') loadCalibConfigs();
+  if (view === 'skills') { loadCommonConfigPath(); renderSkills(); }
+
+  // 把当前视图移到最前，保证它的 h1 是文档里的第一个标题
+  const active = document.getElementById('view-' + view);
+  if (active) active.parentElement.prepend(active);
+}
+
+let cfgSkill = null;
+let cfgIsCommon = false;
+
+function renderSkills(){
+  const root = document.getElementById('skillsList');
+  const meta = document.getElementById('skillsMeta');
+  const list = state.skills || [];
+  meta.textContent = list.length + ' 个 skill';
+
+  if (!list.length){
+    root.innerHTML = '<div class="empty"><h3>还没有 skill</h3><p>确认 skills 目录已构建。</p></div>';
+    return;
+  }
+
+  root.innerHTML = list.map(s => `
+    <div class="skill-row">
+      <div>
+        <div class="skill-name">${esc(s.name)} <span class="small muted">v${esc(s.version || '')}</span></div>
+        <div class="skill-sub">${esc(s.description || '')}</div>
+        <div class="skill-path" title="${esc(s.config || '')}">${esc(s.config || '未配置 config')}</div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="openSkillConfig('${esc(s.name)}')">编辑配置</button>
+    </div>`).join('');
+}
+
+async function loadCommonConfigPath(){
+  const el = document.getElementById('commonPath');
+  const res = await api('/api/GetCommonConfig');
+  el.textContent = res.ok ? (res.data.path || '') : '未找到公共配置';
+}
+
+async function openCommonConfig(){
+  const res = await api('/api/GetCommonConfig');
+  if (!res.ok){
+    notify('没有公共配置文件：' + ((res.data && res.data.message) || '无法打开'), 'err');
+    return;
+  }
+
+  cfgSkill = null;
+  cfgIsCommon = true;
+  document.getElementById('cfgTitle').textContent = '编辑公共配置';
+  document.getElementById('cfgPath').textContent = res.data.path || '';
+  document.getElementById('cfgText').value = res.data.content || '';
+  document.getElementById('cfgModal').hidden = false;
+  document.getElementById('cfgText').focus();
+}
+
+async function openSkillConfig(name){
+  const res = await api('/api/GetSkillConfig', { skill: name });
+  if (!res.ok){
+    const msg = (res.data && res.data.message) || '无法打开配置文件';
+    notify(name + ' 没有配置文件：' + msg, 'err');
+    return;
+  }
+
+  cfgSkill = name;
+  cfgIsCommon = false;
+  document.getElementById('cfgTitle').textContent = '编辑配置 · ' + name;
+  document.getElementById('cfgPath').textContent = res.data.path || '';
+  document.getElementById('cfgText').value = res.data.content || '';
+  document.getElementById('cfgModal').hidden = false;
+  document.getElementById('cfgText').focus();
+}
+
+function closeSkillConfig(){
+  document.getElementById('cfgModal').hidden = true;
+  cfgSkill = null;
+  cfgIsCommon = false;
+}
+
+async function saveSkillConfig(){
+  if (!cfgIsCommon && !cfgSkill) return;
+
+  const content = document.getElementById('cfgText').value;
+  const res = cfgIsCommon
+    ? await api('/api/SaveCommonConfig', { content })
+    : await api('/api/SaveSkillConfig', { skill: cfgSkill, content });
+
+  if (!res.ok){
+    toast((res.data && res.data.message) || '保存失败', 'err');
+    return;
+  }
+
+  toast('配置已保存', 'ok');
+  const wasCommon = cfgIsCommon;
+  closeSkillConfig();
+  await refresh();
+  if (state.view === 'skills'){
+    renderSkills();
+    if (wasCommon) loadCommonConfigPath();
+  }
 }
 
 document.querySelectorAll('.nav-item').forEach(el => {
@@ -985,18 +1200,22 @@ async function refreshStatusLoop(){
   try{
     const res = await api('/api/GetGroups');
     if (res.ok && Array.isArray(res.data)){
-      const sig = JSON.stringify(res.data);
+      const sig = structuralSig(res.data);
+      state.groups = res.data;
+      state.lastFetch = new Date();
+
       if (sig !== lastSig){
         lastSig = sig;
-        state.groups = res.data;
-        state.lastFetch = new Date();
         const prev = state.selGroup + '|' + state.selList;
         ensureSelection();
         renderTitle(); renderKpis(); renderLive(); renderGroups();
         if ((state.selGroup + '|' + state.selList) !== prev) renderDetail();
         else updateDetailPill();
-        renderFreshness();
+      } else {
+        updateTimes();
       }
+
+      renderFreshness();
     }
   } finally {
     statusBusy = false;
@@ -1141,7 +1360,10 @@ async function openHeadEyeFolder(){
 }
 
 /* ---------------- 启动 ---------------- */
-refresh();
+if (location.hash === '#skills') showView('skills');
+refresh().then(() => {
+  if (state.view === 'skills') renderSkills();
+});
 setInterval(refreshStatusLoop, 100);
 setInterval(refreshMemoryLoop, 50);
 </script>

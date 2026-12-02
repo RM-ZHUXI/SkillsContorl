@@ -1,10 +1,11 @@
 {
-    "last_query_time": "2026-11-30 18:42:15",
+    "last_query_time": "2026-12-02 17:25:31",
     "skills": [
         {
             "author": [
                 "sxb"
             ],
+            "config": "E:\\VMShare\\skillcontrol\\skills\\camera_test\\config.yaml",
             "description": "图像展示 : 读取图(默认键 image),适应标定程序,空格保存图片保存到(/calibrate/camera)",
             "name": "camera_test",
             "url": "skills\\camera_test\\build\\bin\\libCAMERA_TEST.dll",
@@ -12,13 +13,54 @@
         },
         {
             "author": [
+                "o_O"
+            ],
+            "config": "E:\\VMShare\\skillcontrol\\skills\\decision\\config.yaml",
+            "description": "决策器",
+            "name": "decision_26",
+            "url": "skills\\decision\\build\\bin\\libDECISION.dll",
+            "version": "1.0.0"
+        },
+        {
+            "author": [
+                "o_O"
+            ],
+            "config": "E:\\VMShare\\skillcontrol\\skills\\detect\\config.yaml",
+            "description": "识别器",
+            "name": "detect",
+            "url": "skills\\detect\\build\\bin\\libDETECT.dll",
+            "version": "1.0.0"
+        },
+        {
+            "author": [
+                "o_O"
+            ],
+            "config": "E:\\VMShare\\skillcontrol\\skills\\gimbal\\config.yaml",
+            "description": "步兵上下位机通讯",
+            "name": "gimbal",
+            "url": "skills\\gimbal\\build\\bin\\libGIMBAL_SKILL.dll",
+            "version": "1.0.0"
+        },
+        {
+            "author": [
                 "sxb"
             ],
+            "config": "E:\\VMShare\\skillcontrol\\skills\\haikang_camera\\config.yaml",
             "description": "海康相机采集：MV-CS060-10UC-PRO(USB3) 取流，每轮把一帧写进公共内存的 image 键，不弹窗、不存图",
             "name": "haikang_camera",
             "url": "skills\\haikang_camera\\build\\bin\\libHAIKANG_CAMERA.dll",
             "version": "1.0.5"
+        },
+        {
+            "author": [
+                "o_O"
+            ],
+            "config": "E:\\VMShare\\skillcontrol\\skills\\predict\\config.yaml",
+            "description": "预测器（26赛季同济代码迁移）",
+            "name": "predict",
+            "url": "skills\\predict\\build\\bin\\libPREDICT.dll",
+            "version": "1.0.0"
         }
     ],
-    "skills_size": 2
+    "skills_size": 6
 }

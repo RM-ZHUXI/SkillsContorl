@@ -35,6 +35,7 @@ namespace sc::tools
             item["name"] = e.second.name;
             item["url"] = e.second.url;
             item["version"] = e.second.version;
+            item["config"] = e.second.config;
             skills_json.push_back(item);
         }
         res["skills"] = skills_json;
@@ -118,6 +119,25 @@ namespace sc::tools
             s.version = config["version"].get<std::string>();
             s.description = config["description"].get<std::string>();
             
+            std::filesystem::path cfg;
+            if (config.contains("config") && config["config"].is_string())
+                cfg = config["config"].get<std::string>();
+
+            std::error_code ec;
+            if (!cfg.empty())
+            {
+                if (cfg.is_relative())
+                {
+                    const std::filesystem::path by_skill =
+                        std::filesystem::path(file_path) / cfg;
+                    if (std::filesystem::exists(by_skill, ec))
+                        cfg = std::filesystem::absolute(by_skill);
+                    else if (std::filesystem::exists(cfg, ec))
+                        cfg = std::filesystem::absolute(cfg);
+                }
+                s.config = cfg.string();
+            }
+
             for (const auto& author : config["author"])
             {
                 if (author.is_string()) {

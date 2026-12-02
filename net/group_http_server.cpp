@@ -86,6 +86,7 @@ nlohmann::json listToJson(sc::group::SkillList& list)
     j["interval"] = info.interval;
     j["running"]  = list.isRun();
     j["error"]    = list.getError();
+    j["time"]     = list.getTime();
 
     nlohmann::json skills = nlohmann::json::array();
     for (const auto* s : info.skills)
@@ -183,6 +184,10 @@ void GroupHttpServer::registerAll()
 {
     // ---- group / list ----
     http_.registerHandler("/api/GetSkills",        [this](std::string b, HttpHand& h){ getSkills(b, h); });
+    http_.registerHandler("/api/GetSkillConfig",   [this](std::string b, HttpHand& h){ getSkillConfig(b, h); });
+    http_.registerHandler("/api/SaveSkillConfig",  [this](std::string b, HttpHand& h){ saveSkillConfig(b, h); });
+    http_.registerHandler("/api/GetCommonConfig",  [this](std::string b, HttpHand& h){ getCommonConfig(b, h); });
+    http_.registerHandler("/api/SaveCommonConfig", [this](std::string b, HttpHand& h){ saveCommonConfig(b, h); });
     http_.registerHandler("/api/GetGroups",        [this](std::string b, HttpHand& h){ getGroups(b, h); });
     http_.registerHandler("/api/GetGroup",         [this](std::string b, HttpHand& h){ getGroup(b, h); });
     http_.registerHandler("/api/GetGroupMemory",   [this](std::string b, HttpHand& h){ getMemory(b, h); });
@@ -220,6 +225,115 @@ void GroupHttpServer::registerAll()
 void GroupHttpServer::getSkills(std::string, HttpHand& h)
 {
     reply(h, sc::group::getSkillsInfoJson());
+}
+
+void GroupHttpServer::getSkillConfig(std::string b, HttpHand& h)
+{
+    nlohmann::json j;
+    if (!parse(b, j, h)) return;
+
+    const std::string name = j.value("skill", "");
+    if (name.empty())
+    {
+        reply(h, {{"status", "error"}, {"message", "缺少 skill"}}, 400);
+        return;
+    }
+
+    auto it = sc::tools::SC_ALL_SKILL_INFO.find(name);
+    if (it == sc::tools::SC_ALL_SKILL_INFO.end())
+    {
+        reply(h, {{"status", "error"}, {"message", "skill 不存在: " + name}}, 404);
+        return;
+    }
+
+    const std::string path = it->second.skill.config;
+    if (path.empty())
+    {
+        reply(h, {{"status", "error"}, {"message", "该 skill 没有配置 config 路径"}}, 400);
+        return;
+    }
+
+    std::ifstream in(path, std::ios::binary);
+    if (!in)
+    {
+        reply(h, {{"status", "error"}, {"message", "无法读取配置文件: " + path}}, 500);
+        return;
+    }
+
+    std::ostringstream ss;
+    ss << in.rdbuf();
+
+    reply(h, {
+        {"skill",   name},
+        {"path",    path},
+        {"content", ss.str()}
+    });
+}
+
+void GroupHttpServer::saveSkillConfig(std::string b, HttpHand& h)
+{
+    nlohmann::json j;
+    if (!parse(b, j, h)) return;
+
+    const std::string name    = j.value("skill", "");
+    const std::string content = j.value("content", "");
+    if (name.empty())
+    {
+        reply(h, {{"status", "error"}, {"message", "缺少 skill"}}, 400);
+        return;
+    }
+
+    std::string error;
+    if (!sc::group::saveSkillConfigText(name, content, error))
+    {
+        reply(h, {{"status", "error"}, {"message", error}}, 400);
+        return;
+    }
+
+    reply(h, {{"status", "ok"}, {"skill", name}});
+}
+
+void GroupHttpServer::getCommonConfig(std::string, HttpHand& h)
+{
+    const std::string path = sc::group::getCommonConfigPath();
+
+    std::error_code ec;
+    if (!std::filesystem::exists(path, ec))
+    {
+        reply(h, {{"status", "error"}, {"message", "公共配置文件不存在: " + path}}, 500);
+        return;
+    }
+
+    std::ifstream in(path, std::ios::binary);
+    if (!in)
+    {
+        reply(h, {{"status", "error"}, {"message", "无法读取公共配置文件: " + path}}, 500);
+        return;
+    }
+
+    std::ostringstream ss;
+    ss << in.rdbuf();
+
+    reply(h, {
+        {"path",    path},
+        {"content", ss.str()}
+    });
+}
+
+void GroupHttpServer::saveCommonConfig(std::string b, HttpHand& h)
+{
+    nlohmann::json j;
+    if (!parse(b, j, h)) return;
+
+    const std::string content = j.value("content", "");
+    std::string error;
+    if (!sc::group::saveCommonConfigText(content, error))
+    {
+        reply(h, {{"status", "error"}, {"message", error}}, 400);
+        return;
+    }
+
+    reply(h, {{"status", "ok"}, {"path", sc::group::getCommonConfigPath()}});
 }
 
 void GroupHttpServer::getGroups(std::string, HttpHand& h)
